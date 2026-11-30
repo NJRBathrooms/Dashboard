@@ -93,6 +93,7 @@ for (const [titulo, script] of [
   ['curso Schluter — formulário público', 'test-curso.js'],
   ['horas — aviso de material ao Nilmar', 'test-aviso-material.js'],
   ['e-mail — formato (remetente, texto + HTML, linhas)', 'test-email-mime.js'],
+  ['obra — extras do cliente (combinado, serviço e material extra)', 'test-extras.js'],
 ]) {
   secao(titulo);
   const r = spawnSync(process.execPath, [path.join(__dirname, script)], { encoding: 'utf8' });

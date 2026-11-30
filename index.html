@@ -368,6 +368,47 @@ tbody tr:hover td { background:#fafbfe; }
 .ccc-sub { font-size:12px; color:#8aa0b6; }
 .ccc-btn { flex:0 0 auto; border:none; border-radius:12px; padding:13px 20px; font-size:14px; font-weight:800; cursor:pointer; background:linear-gradient(135deg,var(--orange),#f59c2a); color:#0d2137; display:inline-flex; align-items:center; gap:8px; }
 .ccc-btn:hover { filter:brightness(.97); }
+/* Extras do cliente (docs/2026-11-30-extras-do-cliente.md) */
+.ccc-acts { display:flex; gap:10px; flex-wrap:wrap; }
+.ccc-btn-extra { background:rgba(255,255,255,.1); color:#fff; border:1px solid rgba(255,255,255,.28); }
+.xt-head { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.xt-add { border:1px solid #bfe6da; background:#e9f7f2; color:#0f7a62; border-radius:9px; padding:7px 13px; font-size:13px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
+.xt-add:hover { background:#dcf2ea; }
+.xt-pill { display:inline-block; font-size:11px; font-weight:700; padding:2px 9px; border-radius:20px; white-space:nowrap; }
+.xt-serv { background:#e8f1fb; color:#1f5f9e; }
+.xt-mat { background:#e9f7f2; color:#0f7a62; }
+.xt-cob { color:#16a085; font-weight:600; white-space:nowrap; }
+.xt-mu { color:#9aabbd; }
+.xt-obs { font-size:11.5px; color:#7b8ea4; margin-top:2px; }
+.xt-nota { font-size:11.5px; color:#7b8ea4; padding:10px 22px 14px; line-height:1.5; }
+.xt-nota i { color:#16a085; margin-right:4px; }
+.xt-lucro { display:block; font-size:12px; margin-top:6px; min-height:1px; }
+.xt-pos { color:#0f7a62; font-weight:600; } .xt-neg { color:#c0392b; font-weight:600; } .xt-zero { color:#a15c00; }
+.xt-switch { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+.xt-sw { border:1.5px solid #dce3eb; background:#fff; border-radius:12px; padding:11px 12px; text-align:left; cursor:pointer; font-size:14px; font-weight:700; color:var(--navy); display:flex; flex-direction:column; gap:2px; }
+.xt-sw i { color:#7b8ea4; margin-right:6px; }
+.xt-sw small { font-size:11.5px; font-weight:500; color:#7b8ea4; }
+.xt-sw.on { border-color:#16a085; background:#f0faf6; box-shadow:0 0 0 3px rgba(22,160,133,.12); }
+.xt-sw.on i { color:#16a085; }
+.xt-check { display:flex; gap:10px; align-items:flex-start; font-size:13px; color:var(--navy); font-weight:600; cursor:pointer; background:#f7fafc; border-radius:10px; padding:10px 12px; }
+.xt-check input { margin-top:3px; width:17px; height:17px; accent-color:#16a085; flex:0 0 auto; }
+.xt-check small { display:block; font-weight:400; color:#7b8ea4; font-size:11.5px; margin-top:2px; }
+@media (max-width:480px) { .xt-switch { grid-template-columns:1fr; } .ccc-acts { width:100%; } .ccc-acts .ccc-btn { flex:1 1 auto; justify-content:center; } }
+/* celular: cada extra vira um cartão — tipo/data/ações, descrição, custo/cobrado/lucro */
+@media (max-width:600px) {
+  .xt-table, .xt-table tbody { display:block; width:100%; }
+  .xt-table thead { display:none; }
+  .xt-table tr { display:grid; grid-template-columns:1fr 1fr 1fr; grid-template-areas:"tipo data acts" "desc desc desc" "custo cob lucro" "comp comp comp"; gap:6px 10px; padding:12px 16px; border-bottom:1px solid #eef2f6; }
+  .xt-table td { display:block; padding:0 !important; border:none !important; white-space:normal; }
+  .xt-table td[data-l]::before { content:attr(data-l); display:block; font-size:10px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:#9aabbd; }
+  .xt-c-tipo { grid-area:tipo; } .xt-c-data { grid-area:data; align-self:center; font-size:12px; color:#7b8ea4; }
+  .xt-c-acts { grid-area:acts; justify-self:end; } .xt-c-desc { grid-area:desc; font-weight:600; color:var(--navy); }
+  .xt-c-custo { grid-area:custo; } .xt-c-cob { grid-area:cob; } .xt-c-lucro { grid-area:lucro; }
+  .xt-c-comp { grid-area:comp; font-size:12px; color:#7b8ea4; }
+  .xt-table tr.tr-total { grid-template-areas:"desc desc desc" "custo cob lucro"; }
+  .xt-c-vazia { display:none !important; }
+  .xt-table tr.xt-vazio { display:block; }
+}
 .invoice-overlay { display:none; position:fixed; inset:0; z-index:4000; background:#eef2f7; flex-direction:column; }
 .invoice-overlay.open { display:flex; }
 .invoice-actions { display:flex; gap:10px; padding:12px 16px; background:#fff; border-bottom:1px solid #e3e9f0; flex-wrap:wrap; position:sticky; top:0; z-index:2; }
@@ -789,9 +830,10 @@ tbody tr:hover td { background:#fafbfe; }
           <label class="f-label">Valor Cobrado do Cliente ($) <span class="f-req">*</span></label>
           <div class="f-input-prefix">
             <span class="prefix">$</span>
-            <input type="text" id="matCobrado" class="f-input" inputmode="decimal" placeholder="0.00" oninput="_matCobradoTouched=true">
+            <input type="text" id="matCobrado" class="f-input" inputmode="decimal" placeholder="0.00" oninput="_matCobradoTouched=true; atualizaLucroMat()">
           </div>
           <small style="color:#7b8ea4;font-size:11px;margin-top:4px;display:block">Quanto o cliente vai pagar por este extra (pago + lucro).</small>
+          <small id="matLucro" class="xt-lucro"></small>
         </div>
         <div class="col-12">
           <label class="f-label">Anexar Comprovante/NF <small style="text-transform:none;color:#7b8ea4">(opcional — pode tirar/selecionar várias fotos, uma de cada vez)</small></label>
@@ -1018,8 +1060,10 @@ tbody tr:hover td { background:#fafbfe; }
   <!-- Edit Orçamento Modal -->
   <div id="orcModal" class="modal-overlay">
     <div class="modal-card" style="max-width:380px">
-      <div class="modal-title"><i class="fas fa-dollar-sign" style="color:var(--orange)"></i>Editar Orçamento</div>
-      <label class="f-label">Novo Valor do Orçamento <span class="f-req">*</span></label>
+      <div class="modal-title"><i class="fas fa-dollar-sign" style="color:var(--orange)"></i>Editar Valor Combinado</div>
+      <!-- docs/2026-11-30-extras-do-cliente.md: extra mexendo aqui some dentro do combinado -->
+      <div class="comp-obra-note">Use para corrigir o valor do estimate. <strong>Extra pedido pelo cliente não entra aqui</strong>: use “+ Extra do cliente” na obra, para o invoice mostrar o combinado e os extras separados.</div>
+      <label class="f-label">Valor combinado com o cliente (estimate) <span class="f-req">*</span></label>
       <div class="f-input-prefix">
         <span class="prefix">$</span>
         <input type="text" id="orcModalInput" class="f-input" inputmode="decimal" placeholder="0.00">
@@ -3028,6 +3072,11 @@ function processAll() {
     company:r['Selecione a empresa']||'', comprovante:r['Anexar Comprovante/NF']||'',
     isExtra:String(r['É um custo extra para o cliente pagar?']||'').toLowerCase()==='sim',
   };});
+  // Extras do cliente — serviço extra: só receita; o custo dele está nas horas e
+  // compras da obra (docs/2026-11-30-extras-do-cliente.md)
+  PROC.servExtras=(DB.servicosExtras||[]).map(s=>({ _row:s._row, addr:normAddr(s.addr),
+    data:String(s.data||'').slice(0,10), desc:String(s.desc||''), valor:Number(s.valor)||0,
+    joist:String(s.joist||''), obs:String(s.obs||'') })).filter(s=>s.addr&&s.desc);
   PROC.subs=DB.subcontractors.map(r=>({
     _row:r['_row'],
     ts:parseDate(r['Carimbo de data/hora']), addr:normAddr(r['Endereço da obra']),
@@ -3133,7 +3182,44 @@ function calcAddr(addr) {
   const totXCob=mt.filter(r=>r.isExtra).reduce((s,r)=>s+cobradoEff(r),0);
   // Custo Realizado inclui o custo dos extras (a receita dos extras entra na receita total)
   const grand=totL+totR+totM+totS+totX;
-  return {lc,mt,sb,empMap,totL,totR,totM,totS,totX,totXCob,totNjrMat,grand};
+  // Serviço extra: receita acordada com o cliente. Não tem custo próprio — as horas e o
+  // material dele já estão em lc/mt acima, então NÃO entra em grand (senão conta em dobro).
+  const se=(PROC.servExtras||[]).filter(r=>r.addr===addr);
+  const totSE=se.reduce((s,r)=>s+r.valor,0);
+  return {lc,mt,sb,se,empMap,totL,totR,totM,totS,totX,totXCob,totSE,totNjrMat,grand};
+}
+// Receita da obra em três partes (docs/2026-11-30-extras-do-cliente.md):
+// valor combinado (Orçamento) + serviços extras + materiais extras pelo valor COBRADO.
+function receitaObra(obra, d) {
+  const base=(obra&&obra.orcamento>0)?obra.orcamento:0;
+  return { base, serv:d.totSE, mat:d.totXCob, extras:d.totSE+d.totXCob, total:base+d.totSE+d.totXCob };
+}
+// "Combinado $X + serviços extras $Y + materiais extras $Z" — só as partes que existem
+function partesReceitaTxt(R) {
+  const p=['Combinado '+$$(R.base)];
+  if (R.serv) p.push('serviços extras '+$$(R.serv));
+  if (R.mat) p.push('materiais extras '+$$(R.mat));
+  return p.join(' + ');
+}
+// Valor digitado → número. Aceita "3200", "3200.50", "3,200" e "3,200.50" (milhar
+// americano) e "3200,50" (vírgula decimal). Devolve NaN quando não é um valor —
+// antes "3,200" virava 3.2 por causa do replace(',', '.').
+function parseMoney(v) {
+  let s=String(v==null?'':v).trim().replace(/[$\s]/g,'');
+  if (!s) return NaN;
+  if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s=s.replace(/,/g,'');
+  else if (/^\d+,\d{1,2}$/.test(s)) s=s.replace(',','.');
+  return /^\d+(\.\d+)?$/.test(s) ? parseFloat(s) : NaN;
+}
+// Lucro de um material extra enquanto o Nilmar digita (sem margem automática:
+// o cobrado começa igual ao pago e a tela mostra quanto ele ganha no item).
+function lucroItemHTML(pagoStr, cobStr) {
+  const c=parseMoney(cobStr);
+  if (isNaN(c)) return '';
+  const p=parseMoney(pagoStr), pp=isNaN(p)?0:p, l=c-pp;
+  if (l<-0.004) return `<span class="xt-neg"><i class="fas fa-triangle-exclamation"></i> Cobrado abaixo do custo: prejuízo de ${$$(-l)} neste item</span>`;
+  if (l<0.005) return `<span class="xt-zero"><i class="fas fa-circle-info"></i> Sem lucro neste item (cobrado = pago)</span>`;
+  return `<span class="xt-pos"><i class="fas fa-circle-check"></i> Lucro neste item: ${$$(l)}${pp>0?' ('+Math.round(l/pp*100)+'% sobre o custo)':''}</span>`;
 }
 
 function renderTab1() {
@@ -3645,8 +3731,9 @@ function obraDetailHTML(addr, ids) {
   const emps=Object.entries(d.empMap).sort((a,b)=>b[1].lc-a[1].lc);
   const pct=(v,t)=>t?Math.round(v/t*100):0;
   const hasOrc=obra&&obra.orcamento>0;
-  // Receita total = contratada (base) + extras cobrados do cliente (aditivos)
-  const receitaTotal=hasOrc?obra.orcamento+d.totXCob:d.totXCob;
+  // Receita total = valor combinado + serviços extras + materiais extras cobrados
+  const R=receitaObra(obra,d);
+  const receitaTotal=R.total;
   const saldo=hasOrc?receitaTotal-d.grand:0;
   const margem=hasOrc&&receitaTotal?Math.round(saldo/receitaTotal*100):0;
   const pctUsed=hasOrc&&receitaTotal?Math.round(d.grand/receitaTotal*100):0;
@@ -3713,8 +3800,8 @@ function obraDetailHTML(addr, ids) {
       <div class="col-md-4">
         <div class="res-metric rmc-receita h-100">
           <div class="rmc-lbl"><i class="fas fa-file-invoice-dollar me-1"></i>Receita Total</div>
-          <div class="rmc-val">${$$(receitaTotal)}<button class="orc-edit-btn" onclick="openEditOrcamento('${esc(addr)}')" title="Editar orçamento base"><i class="fas fa-pen"></i></button></div>
-          <div class="rmc-sub">${d.totXCob>0?`Contratada ${$$(obra.orcamento)} + extras ${$$(d.totXCob)}`:'Valor acordado com o cliente'}</div>
+          <div class="rmc-val">${$$(receitaTotal)}<button class="orc-edit-btn" onclick="openEditOrcamento('${esc(addr)}')" title="Editar valor combinado"><i class="fas fa-pen"></i></button></div>
+          <div class="rmc-sub">${R.extras>0?partesReceitaTxt(R):'Valor combinado com o cliente'}</div>
         </div>
       </div>
       <div class="col-md-4">
@@ -3760,20 +3847,23 @@ function obraDetailHTML(addr, ids) {
       <span class="rmc-lbl" style="margin:0">Lucro</span>
       <span class="${saldo>=0?'eq-result-pos':'eq-result-neg'}">${$$(saldo)}</span>
     </div>
-    ${d.totXCob>0?`<div style="font-size:11.5px;color:#7b8ea4;margin-top:8px"><i class="fas fa-circle-plus" style="color:#16a085"></i> Aditivos (extras do cliente): cobrado ${$$(d.totXCob)} − custo ${$$(d.totX)} = <strong style="color:${d.totXCob-d.totX>=0?'#16a085':'#e74c3c'}">${$$(d.totXCob-d.totX)}</strong> de lucro nos extras</div>`:''}
+    ${R.extras>0?`<div style="font-size:11.5px;color:#7b8ea4;margin-top:8px"><i class="fas fa-circle-plus" style="color:#16a085"></i> Extras do cliente:
+      ${R.serv?`serviços ${$$(R.serv)}`:''}${R.serv&&R.mat?' · ':''}${R.mat?`materiais cobrado ${$$(d.totXCob)} − custo ${$$(d.totX)} = <strong style="color:${d.totXCob-d.totX>=0?'#16a085':'#e74c3c'}">${$$(d.totXCob-d.totX)}</strong> de lucro nos materiais`:''}</div>`:''}
     `:''}
   </div>` : '';
 
-  // ── Custo Total para o Cliente (receita contratada + extras COBRADOS) + botão de invoice ──
-  const custoCliente=(hasOrc?obra.orcamento:0)+d.totXCob;
-  const clientCostHtml=(hasOrc||d.totXCob>0)?`
+  // ── Custo Total para o Cliente (combinado + extras COBRADOS) + extras + invoice ──
+  const clientCostHtml=(hasOrc||R.extras>0)?`
   <div class="client-cost-card">
     <div class="ccc-info">
       <div class="ccc-lbl"><i class="fas fa-file-invoice-dollar"></i> Custo Total para o Cliente</div>
-      <div class="ccc-val">${$$(custoCliente)}</div>
-      <div class="ccc-sub">Receita contratada ${$$(hasOrc?obra.orcamento:0)} + Extra cliente ${$$(d.totXCob)}</div>
+      <div class="ccc-val">${$$(R.total)}</div>
+      <div class="ccc-sub">${partesReceitaTxt(R)}</div>
     </div>
-    <button class="ccc-btn" onclick="openInvoice('${esc(addr)}')"><i class="fas fa-file-invoice"></i> Gerar invoice</button>
+    <div class="ccc-acts">
+      <button class="ccc-btn ccc-btn-extra" onclick="openExtraCliente('${esc(addr)}')"><i class="fas fa-plus"></i> Extra do cliente</button>
+      <button class="ccc-btn" onclick="openInvoice('${esc(addr)}')"><i class="fas fa-file-invoice"></i> Gerar invoice</button>
+    </div>
   </div>`:'';
 
   const charts=`
@@ -3822,7 +3912,7 @@ function obraDetailHTML(addr, ids) {
       <div class="col-6 col-sm-4 col-xl-2"><div class="metric-card c-mat"><div class="m-label">Material</div><div class="m-value">${$$(d.totM)}</div><div class="m-sub">${pct(d.totM,d.grand)}% do total</div></div></div>
       <div class="col-6 col-sm-4 col-xl-2"><div class="metric-card c-sub"><div class="m-label">Subcontratados</div><div class="m-value">${$$(d.totS)}</div><div class="m-sub">${pct(d.totS,d.grand)}% do total</div></div></div>
       <div class="col-6 col-sm-4 col-xl-2"><div class="metric-card c-reimb"><div class="m-label">Reembolso Func.</div><div class="m-value">${$$(d.totR)}</div><div class="m-sub">${pct(d.totR,d.grand)}% do total</div></div></div>
-      <div class="col-6 col-sm-4 col-xl-2"><div class="metric-card c-extra"><div class="m-label">Extra Cliente</div><div class="m-value">${$$(d.totXCob)}</div><div class="m-sub">custo ${$$(d.totX)} · lucro ${$$(d.totXCob-d.totX)}</div></div></div>
+      <div class="col-6 col-sm-4 col-xl-2"><div class="metric-card c-extra"><div class="m-label">Extras do Cliente</div><div class="m-value">${$$(R.extras)}</div><div class="m-sub">${R.serv?'serviços '+$$(R.serv)+' · ':''}custo mat. ${$$(d.totX)}</div></div></div>
     </div>`;
 
   // ── NEW TABLES: Materiais / Subcontratados / Material Extra ──
@@ -3890,43 +3980,98 @@ function obraDetailHTML(addr, ids) {
       </div>
     </div>`;
 
+  // ── Extras do cliente: serviço extra (só receita) + material extra (pago e cobrado) ──
+  // Uma lista só, em ordem de data. O custo do serviço extra está nas horas e
+  // compras normais da obra, por isso a coluna de custo/lucro dele fica "—".
   const extraPago=matExtra.reduce((s,r)=>s+r.amount,0);
   const extraCob=matExtra.reduce((s,r)=>s+cobradoEff(r),0);
-  const materialExtraTable=`
+  const lucroMat=extraCob-extraPago;
+  const extrasLista=[
+    ...d.se.map(s=>({ tipo:'serv', quando:s.data, r:s })),
+    ...matExtra.map(m=>({ tipo:'mat', quando:toInputDate(m.dataCom)||'', r:m })),
+  ].sort((a,b)=>String(a.quando).localeCompare(String(b.quando)));
+  const semCustoTip='O custo do serviço extra está nas horas e compras lançadas na obra — o lucro dele aparece no resultado da obra.';
+  const extraRowHtml=x=>{
+    const r=x.r;
+    // data-l = rótulo da coluna no celular, onde cada extra vira um cartão (CSS .xt-table)
+    if (x.tipo==='serv') return `<tr>
+        <td class="xt-c-data">${fmtDay(r.data)||'—'}</td>
+        <td class="xt-c-tipo"><span class="xt-pill xt-serv">Serviço</span></td>
+        <td class="xt-c-desc">${escH(r.desc)}${r.obs?`<div class="xt-obs">${escH(r.obs)}</div>`:''}</td>
+        <td class="xt-c-custo xt-mu" data-l="Custo" title="${semCustoTip}">—</td>
+        <td class="xt-c-cob xt-cob" data-l="Cobrado">${$$(r.valor)}</td>
+        <td class="xt-c-lucro xt-mu" data-l="Lucro" title="${semCustoTip}">—</td>
+        <td class="xt-c-comp">${r.joist?'Joist nº '+escH(r.joist):'—'}</td>
+        <td class="xt-c-acts td-actions">
+          <button class="row-act-btn edit" onclick="openEditServExtra(${r._row})" title="Editar"><i class="fas fa-pen"></i></button>
+          <button class="row-act-btn del" onclick="confirmDeleteServExtra(${r._row})" title="Excluir"><i class="fas fa-trash"></i></button>
+        </td>
+      </tr>`;
+    const cob=cobradoEff(r), l=cob-r.amount;
+    return `<tr>
+        <td class="xt-c-data">${fmtDt(r.dataCom)||'—'}</td>
+        <td class="xt-c-tipo"><span class="xt-pill xt-mat">Material</span></td>
+        <td class="xt-c-desc">${escH(r.desc||'—')}</td>
+        <td class="xt-c-custo" data-l="Custo">${$$(r.amount)}</td>
+        <td class="xt-c-cob xt-cob" data-l="Cobrado">${$$(cob)}${r.cobradoRaw===''?' <small title="Valor cobrado não informado — assumindo = pago. Edite o item para definir." style="color:#e67e22">≈</small>':''}</td>
+        <td class="xt-c-lucro" data-l="Lucro" style="color:${l>=0?'#16a085':'#e74c3c'};font-weight:600">${$$(l)}</td>
+        <td class="xt-c-comp">${renderLinkList(r.comprovante)}</td>
+        <td class="xt-c-acts td-actions">
+          <button class="row-act-btn edit" onclick="openEditMaterial(${r._row},'${esc(addr)}')" title="Editar"><i class="fas fa-pen"></i></button>
+          <button class="row-act-btn del" onclick="confirmDeleteRow('material',${r._row},'${esc(addr)}')" title="Excluir"><i class="fas fa-trash"></i></button>
+        </td>
+      </tr>`;
+  };
+  const extrasTable=`
     <div class="data-table mb-4">
-      <div class="table-head"><i class="fas fa-exclamation-circle me-2" style="color:#16a085"></i>Material Extra para o Cliente Pagar</div>
+      <div class="table-head xt-head">
+        <span><i class="fas fa-circle-plus me-2" style="color:#16a085"></i>Extras do Cliente</span>
+        <button class="xt-add" onclick="openExtraCliente('${esc(addr)}')"><i class="fas fa-plus"></i> Extra do cliente</button>
+      </div>
       <div class="table-responsive">
-        <table>
-          <thead><tr><th>Data da Compra</th><th>Descrição dos Itens</th><th>Valor Pago</th><th>Valor Cobrado</th><th>Comprovante</th><th>Ações</th></tr></thead>
+        <table class="xt-table">
+          <thead><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th>Custo</th><th>Cobrado</th><th>Lucro</th><th>Comprovante</th><th>Ações</th></tr></thead>
           <tbody>
-            ${materialRowsHtml(matExtra,true)}
-            ${matExtra.length?`<tr class="tr-total"><td colspan="2">TOTAL</td><td>${$$(extraPago)}</td><td style="color:#16a085">${$$(extraCob)}</td><td colspan="2">Lucro nos extras: <span style="color:${extraCob-extraPago>=0?'#16a085':'#e74c3c'}">${$$(extraCob-extraPago)}</span></td></tr>`:''}
+            ${extrasLista.length ? extrasLista.map(extraRowHtml).join('')
+              : `<tr class="xt-vazio"><td colspan="8" style="text-align:center;color:#7b8ea4">Nenhum extra. Quando o cliente pedir algo além do combinado, use <strong>+ Extra do cliente</strong>.</td></tr>`}
+            ${extrasLista.length?`<tr class="tr-total"><td class="xt-c-desc" colspan="3">TOTAL${d.se.length&&matExtra.length?` <small style="font-weight:500;color:#7b8ea4">serviços ${$$(R.serv)} · materiais ${$$(extraCob)}</small>`:''}</td>
+              <td class="xt-c-custo" data-l="Custo">${$$(extraPago)}</td><td class="xt-c-cob" data-l="Cobrado" style="color:#16a085">${$$(R.extras)}</td>
+              <td class="xt-c-lucro" data-l="Lucro" style="color:${lucroMat>=0?'#16a085':'#e74c3c'}">${matExtra.length?$$(lucroMat):'—'}</td><td class="xt-c-vazia" colspan="2"></td></tr>`:''}
           </tbody>
         </table>
       </div>
+      <div class="xt-nota"><i class="fas fa-circle-info"></i> Serviço extra: o custo (horas e material) entra pelos lançamentos normais da obra. Material que já está no preço de um serviço extra vai como <strong>compra normal</strong>, não como material extra.</div>
     </div>`;
 
-  return obraActBarHtml + cadIncompletoHtml + obraInfoHtml + clientCostHtml + resultadoHtml + metricCards + charts + table + materialTable + subsTable + materialExtraTable;
+  return obraActBarHtml + cadIncompletoHtml + obraInfoHtml + clientCostHtml + resultadoHtml + metricCards + charts + table + materialTable + subsTable + extrasTable;
 }
 
 // ── INVOICE (consulta) para o cliente ─────────────────────
 function invoiceData(addr) {
   const obra=PROC.obras.find(o=>o.addr===addr)||{orcamento:0};
   const d=calcAddr(addr);
-  const orc=obra.orcamento||0;
+  const R=receitaObra(obra,d);
+  const servicos=d.se.slice().sort((a,b)=>a.data.localeCompare(b.data));
   const extras=d.mt.filter(r=>r.isExtra);
   // valores COBRADOS do cliente (nunca expor o custo NJR no invoice)
-  return { obra, addr, orc, extras, totX:d.totXCob, total:orc+d.totXCob };
+  return { obra, addr, orc:R.base, servicos, extras, totSE:R.serv, totX:R.mat, total:R.total };
 }
 function invoiceHTML(addr) {
-  const {obra,orc,extras,totX,total}=invoiceData(addr);
+  const {obra,orc,servicos,extras,totSE,totX,total}=invoiceData(addr);
   const hoje=new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'});
-  const line=(desc,val,extra)=>`<tr>
-    <td style="padding:11px 14px;border-bottom:1px solid #e9eef4;font-size:14px;color:#1a2b3c">${desc}${extra?' <span style="background:#e6f7f2;color:#16a085;font-size:11px;font-weight:700;padding:2px 7px;border-radius:20px;margin-left:4px">EXTRA</span>':''}</td>
+  const line=(desc,val)=>`<tr>
+    <td style="padding:11px 14px;border-bottom:1px solid #e9eef4;font-size:14px;color:#1a2b3c">${desc}</td>
     <td style="padding:11px 14px;border-bottom:1px solid #e9eef4;font-size:14px;color:#1a2b3c;text-align:right;white-space:nowrap">${$$(val)}</td></tr>`;
-  const rows=[ line('Serviço contratado'+(obra.escopo?' — '+escH(obra.escopo):''), orc, false) ]
-    .concat(extras.map(r=>line(escH(r.desc||'Item extra')+(r.dataCom?' <span style="color:#8aa0b6;font-size:12px">('+(fmtDt(r.dataCom)||'')+')</span>':''), cobradoEff(r), true)))
-    .join('');
+  // Blocos na ordem em que o Nilmar monta o invoice no Joist: combinado, serviços, materiais
+  const secao=t=>`<tr><td colspan="2" style="padding:12px 14px 6px;font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#16a085;background:#f6fbf9;border-bottom:1px solid #e9eef4">${t}</td></tr>`;
+  const quando=t=>t?' <span style="color:#8aa0b6;font-size:12px">('+t+')</span>':'';
+  const resumo=(t,v)=>`<tr><td style="padding:7px 14px;font-size:13px;color:#5a7088;text-align:right">${t}</td><td style="padding:7px 14px;font-size:13px;color:#1a2b3c;text-align:right;white-space:nowrap">${$$(v)}</td></tr>`;
+  const temExtras=servicos.length||extras.length;
+  const rows=line('Serviço contratado'+(obra.escopo?' — '+escH(obra.escopo):'')+' <span style="color:#8aa0b6;font-size:12px">(valor combinado)</span>', orc)
+    + (servicos.length ? secao('Serviços extras') + servicos.map(s=>line(escH(s.desc)+quando(fmtDay(s.data)), s.valor)).join('') : '')
+    + (extras.length ? secao('Materiais extras') + extras.map(r=>line(escH(r.desc||'Item extra')+quando(fmtDt(r.dataCom)), cobradoEff(r))).join('') : '')
+    + (temExtras ? `<tr><td colspan="2" style="padding:0;border-top:2px solid #e3e9f0"></td></tr>` + resumo('Valor combinado', orc)
+        + (servicos.length ? resumo('Serviços extras', totSE) : '') + (extras.length ? resumo('Materiais extras', totX) : '') : '');
   return `<div style="max-width:640px;margin:0 auto;background:#fff;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#1a2b3c;border:1px solid #e3e9f0;border-radius:14px;overflow:hidden">
     <div style="background:#0d2137;padding:22px 24px;color:#fff">
       <div style="font-size:20px;font-weight:800;letter-spacing:.5px">NJR BATHROOMS</div>
@@ -3945,7 +4090,7 @@ function invoiceHTML(addr) {
         <tbody>${rows}</tbody>
         <tfoot><tr><td style="padding:14px;font-size:15px;font-weight:800;background:#0d2137;color:#fff">TOTAL A COBRAR</td><td style="padding:14px;font-size:18px;font-weight:800;text-align:right;background:#0d2137;color:#f2a340;white-space:nowrap">${$$(total)}</td></tr></tfoot>
       </table>
-      <div style="font-size:11.5px;color:#8aa0b6;margin-top:14px;line-height:1.5">Valor de referência para consulta: receita contratada (${$$(orc)}) somada aos custos extras aprovados (${$$(totX)}). Documento gerado automaticamente pelo sistema NJR Bathrooms — apenas para consulta.</div>
+      <div style="font-size:11.5px;color:#8aa0b6;margin-top:14px;line-height:1.5">Valor de referência para consulta: valor combinado (${$$(orc)})${totSE?' + serviços extras acordados ('+$$(totSE)+')':''}${totX?' + materiais extras ('+$$(totX)+')':''}. Documento gerado automaticamente pelo sistema NJR Bathrooms — apenas para consulta.</div>
     </div>
   </div>`;
 }
@@ -4001,7 +4146,7 @@ function renderObraCharts(addr, ids, refs) {
     const budgetEl=document.getElementById(ids.budget);
     safeGetChart(budgetEl);
     if (budgetEl) {
-      const receitaTot=obra.orcamento+d.totXCob; // receita total = base + extras cobrados
+      const receitaTot=receitaObra(obra,d).total; // combinado + serviços extras + materiais extras cobrados
       const spent=Math.min(d.grand,receitaTot);
       const left=Math.max(0,receitaTot-d.grand);
       const over=Math.max(0,d.grand-receitaTot);
@@ -4236,7 +4381,8 @@ function renderCloseForm() {
   }
   const d=calcAddr(addr);
   const hasOrc=obra&&obra.orcamento>0;
-  const saldo=hasOrc?(obra.orcamento+d.totXCob)-d.grand:null; // receita total (base + extras) − custo
+  const R=receitaObra(obra,d);
+  const saldo=hasOrc?R.total-d.grand:null; // receita total (combinado + extras) − custo
   area.innerHTML=`
     <div class="close-form-card">
       <div class="cfc-title"><i class="fas fa-building me-2" style="color:var(--orange)"></i>${addr}</div>
@@ -4244,7 +4390,8 @@ function renderCloseForm() {
         ${obra&&obra.cliente?`<div class="col-auto"><strong>Cliente:</strong> ${obra.cliente}</div>`:''}
         ${obra&&obra.contato?`<div class="col-auto"><strong>Contato:</strong> ${obra.contato}</div>`:''}
         <div class="col-auto"><strong>Custo acumulado:</strong> ${$$(d.grand)}</div>
-        ${hasOrc?`<div class="col-auto"><strong>Orçamento:</strong> ${$$(obra.orcamento)}</div>`:''}
+        ${hasOrc?`<div class="col-auto"><strong>Valor combinado:</strong> ${$$(obra.orcamento)}</div>`:''}
+        ${R.extras>0?`<div class="col-auto"><strong>Extras do cliente:</strong> ${$$(R.extras)}</div>`:''}
         ${saldo!==null?`<div class="col-auto"><strong>Saldo:</strong> <span style="color:${saldo>=0?'#27ae60':'#e74c3c'}">${$$(saldo)}</span></div>`:''}
       </div>
       <div class="row g-3">
@@ -4547,10 +4694,18 @@ function toggleMatCobrado() {
   document.getElementById('matCobradoWrap').style.display=isExtra?'':'none';
   if (isExtra) prefillMatCobrado();
   else { document.getElementById('matCobrado').value=''; _matCobradoTouched=false; }
+  atualizaLucroMat();
 }
 function prefillMatCobrado() {
-  if (document.getElementById('matIsExtra').value!=='Sim' || _matCobradoTouched) return;
+  if (document.getElementById('matIsExtra').value!=='Sim' || _matCobradoTouched) { atualizaLucroMat(); return; }
   document.getElementById('matCobrado').value=document.getElementById('matAmount').value;
+  atualizaLucroMat();
+}
+// lucro do material extra enquanto digita (sem margem automática — docs/2026-11-30-extras-do-cliente.md)
+function atualizaLucroMat() {
+  const el=document.getElementById('matLucro'); if(!el) return;
+  el.innerHTML = document.getElementById('matIsExtra').value==='Sim'
+    ? lucroItemHTML(document.getElementById('matAmount').value, document.getElementById('matCobrado').value) : '';
 }
 async function submitMaterial() {
   const addr=SEL_ADDR_MAT;
@@ -4561,8 +4716,8 @@ async function submitMaterial() {
   const cobrado=document.getElementById('matCobrado').value.trim();
   const obs=document.getElementById('matObs').value.trim();
   const empresa=document.getElementById('matEmpresa').value;
-  const amountNum = parseFloat(amount.replace(',','.'));
-  const cobradoNum = parseFloat(cobrado.replace(',','.'));
+  const amountNum = parseMoney(amount);
+  const cobradoNum = parseMoney(cobrado);
   if (!addr)          { showRegMsg('mat','err','Endereço é obrigatório.'); return; }
   if (!dataCom)       { showRegMsg('mat','err','Data da Compra é obrigatória.'); return; }
   if (!desc)          { showRegMsg('mat','err','Descrição dos Itens é obrigatória.'); return; }
@@ -5255,14 +5410,15 @@ function openEditMaterial(rowNum, addr) {
       <div class="col-md-6">
         <label class="f-label">Valor Total Pago ($)</label>
         <div class="f-input-prefix"><span class="prefix">$</span>
-          <input type="text" id="em_amount" class="f-input" inputmode="decimal" value="${r.amount||''}">
+          <input type="text" id="em_amount" class="f-input" inputmode="decimal" value="${r.amount||''}" oninput="emLucro()">
         </div>
       </div>
       <div class="col-md-6" id="em_cobradoWrap" style="display:${r.isExtra?'':'none'}">
         <label class="f-label">Valor Cobrado do Cliente ($)</label>
         <div class="f-input-prefix"><span class="prefix">$</span>
-          <input type="text" id="em_cobrado" class="f-input" inputmode="decimal" value="${r.cobradoRaw||''}" placeholder="${r.amount||'0.00'}">
+          <input type="text" id="em_cobrado" class="f-input" inputmode="decimal" value="${r.cobradoRaw===''?'':r.cobradoRaw}" placeholder="${r.amount||'0.00'}" oninput="emLucro()">
         </div>
+        <small id="em_lucro" class="xt-lucro">${r.isExtra?lucroItemHTML(String(r.amount),String(r.cobradoRaw===''?r.amount:r.cobradoRaw)):''}</small>
       </div>
       <div class="col-md-6">
         <label class="f-label">Empresa</label>
@@ -5270,6 +5426,13 @@ function openEditMaterial(rowNum, addr) {
       </div>
     </div>`;
   document.getElementById('rowEditModal').classList.add('open');
+}
+
+// lucro do material extra no modal de edição (cobrado vazio = assume igual ao pago)
+function emLucro() {
+  const el = document.getElementById('em_lucro'); if (!el) return;
+  const pago = document.getElementById('em_amount').value, cob = document.getElementById('em_cobrado').value;
+  el.innerHTML = lucroItemHTML(pago, cob.trim() ? cob : pago);
 }
 
 function openEditSub(rowNum, addr) {
@@ -5313,18 +5476,168 @@ function openEditSub(rowNum, addr) {
   document.getElementById('rowEditModal').classList.add('open');
 }
 
+// ── EXTRAS DO CLIENTE (docs/2026-11-30-extras-do-cliente.md) ──
+// "+ Extra do cliente" na obra: serviço extra (vai para a aba "Serviços Extras")
+// ou material extra (vai para a aba de compras com "É custo extra" = Sim).
+let _xmCobTocado = false;
+
+function servExtraFormHTML(s) {
+  return `<div class="row g-3">
+      <div class="col-12"><label class="f-label">O que vai ser feito <span class="f-req">*</span></label>
+        <textarea id="xs_desc" class="f-input" rows="2" placeholder="Ex.: instalar o teto do chuveiro">${escH(s.desc||'')}</textarea></div>
+      <div class="col-md-6"><label class="f-label">Valor acordado com o cliente <span class="f-req">*</span></label>
+        <div class="f-input-prefix"><span class="prefix">$</span><input type="text" id="xs_valor" class="f-input" inputmode="decimal" placeholder="0.00" value="${s.valor?s.valor:''}" oninput="xtPrevia()"></div>
+        <small id="xs_previa" class="xt-lucro"></small></div>
+      <div class="col-md-6"><label class="f-label">Data do acordo <span class="f-req">*</span></label>
+        <input type="date" id="xs_data" class="f-input" value="${escH(s.data||'')}"></div>
+      <div class="col-md-6"><label class="f-label">Nº no Joist <small style="text-transform:none;color:#7b8ea4">(opcional)</small></label>
+        <input type="text" id="xs_joist" class="f-input" placeholder="estimate ou change order" value="${escH(s.joist||'')}"></div>
+      <div class="col-md-6"><label class="f-label">Observações <small style="text-transform:none;color:#7b8ea4">(opcional)</small></label>
+        <input type="text" id="xs_obs" class="f-input" value="${escH(s.obs||'')}"></div>
+    </div>
+    <div class="comp-obra-note" style="margin:14px 0 0">O custo deste serviço entra na obra como sempre: a equipe lança as horas nesta obra e o material usado vai em Compras como <strong>compra normal</strong> — ele já está no preço acordado, não é material extra.</div>`;
+}
+
+function matExtraFormHTML(hoje) {
+  return `<div class="row g-3">
+      <div class="col-12"><label class="f-label">O que foi comprado <span class="f-req">*</span></label>
+        <textarea id="xm_desc" class="f-input" rows="2" placeholder="Ex.: thermostat, bench de pedra"></textarea></div>
+      <div class="col-md-6"><label class="f-label">Data da compra <span class="f-req">*</span></label>
+        <input type="date" id="xm_data" class="f-input" value="${hoje}"></div>
+      <div class="col-md-6"><label class="f-label">Empresa <span class="f-req">*</span></label>
+        <select id="xm_empresa" class="f-input">
+          <option value="NJR Bathrooms" selected>NJR Bathrooms</option>
+          <option value="NJR Drywall and Plaster">NJR Drywall and Plaster</option>
+          <option value="NJR Tile">NJR Tile</option>
+        </select></div>
+      <div class="col-md-6"><label class="f-label">Valor pago <span class="f-req">*</span></label>
+        <div class="f-input-prefix"><span class="prefix">$</span><input type="text" id="xm_pago" class="f-input" inputmode="decimal" placeholder="0.00" oninput="xtMatInput(false)"></div></div>
+      <div class="col-md-6"><label class="f-label">Valor cobrado do cliente <span class="f-req">*</span></label>
+        <div class="f-input-prefix"><span class="prefix">$</span><input type="text" id="xm_cob" class="f-input" inputmode="decimal" placeholder="0.00" oninput="xtMatInput(true)"></div></div>
+      <div class="col-12"><small id="xm_lucro" class="xt-lucro"></small></div>
+      <div class="col-12"><label class="xt-check"><input type="checkbox" id="xm_func" onchange="xtMatFunc()">
+        <span>A compra já foi lançada pelo funcionário no app de horas<small>O custo já está na obra; aqui entra só o valor cobrado do cliente.</small></span></label></div>
+      <div class="col-12"><label class="f-label">Comprovante <small style="text-transform:none;color:#7b8ea4">(opcional)</small></label>
+        <input type="file" id="xm_files" class="f-input" accept="image/*,.pdf" multiple>
+        <div id="xm_fileStatus"></div></div>
+    </div>`;
+}
+
+function openExtraCliente(addr, tipo) {
+  tipo = tipo === 'material' ? 'material' : 'servico';
+  EDIT_ROW_STATE = { type: 'extra', rowNum: null, addr, tipo };
+  _xmCobTocado = false;
+  document.getElementById('rowEditModalTitle').innerHTML = '<i class="fas fa-circle-plus" style="color:#16a085"></i><span>Extra do cliente</span>';
+  const a = esc(addr);
+  document.getElementById('rowEditModalBody').innerHTML = `
+    <div class="xt-switch" role="group" aria-label="Tipo de extra">
+      <button type="button" class="xt-sw${tipo==='servico'?' on':''}" onclick="openExtraCliente('${a}','servico')"><i class="fas fa-hammer"></i> Serviço extra<small>trabalho a mais que o cliente pediu</small></button>
+      <button type="button" class="xt-sw${tipo==='material'?' on':''}" onclick="openExtraCliente('${a}','material')"><i class="fas fa-box"></i> Material extra<small>item que o cliente paga à parte</small></button>
+    </div>
+    <div class="comp-obra-addr"><i class="fas fa-map-marker-alt"></i><span>${escH(addr)}</span></div>
+    ${tipo === 'servico' ? servExtraFormHTML({ data: dwHojeISO() }) : matExtraFormHTML(dwHojeISO())}`;
+  document.getElementById('rowEditSaveBtn').innerHTML = '<i class="fas fa-check"></i> Adicionar extra';
+  document.getElementById('rowEditModal').classList.add('open');
+}
+
+function openEditServExtra(rowNum) {
+  const s = (PROC.servExtras || []).find(x => x._row === rowNum);
+  if (!s) { alert('Registro não encontrado. Atualize a página.'); return; }
+  EDIT_ROW_STATE = { type: 'servextra', rowNum, addr: s.addr };
+  document.getElementById('rowEditModalTitle').innerHTML = '<i class="fas fa-hammer" style="color:#16a085"></i><span>Editar Serviço Extra</span>';
+  document.getElementById('rowEditModalBody').innerHTML =
+    `<div class="comp-obra-addr"><i class="fas fa-map-marker-alt"></i><span>${escH(s.addr)}</span></div>` + servExtraFormHTML(s);
+  document.getElementById('rowEditModal').classList.add('open');
+  xtPrevia();
+}
+
+function confirmDeleteServExtra(rowNum) {
+  const s = (PROC.servExtras || []).find(x => x._row === rowNum);
+  if (!s) { alert('Registro não encontrado. Atualize a página.'); return; }
+  if (!confirm('Excluir o serviço extra "' + s.desc + '" (' + $$(s.valor) + ')?\nEle sai da receita da obra e do invoice.')) return;
+  apiWrite({ action: 'deleteServicoExtra', rowNum, addr: s.addr, desc: s.desc })
+    .then(() => {
+      PROC.servExtras = PROC.servExtras.filter(x => x._row !== rowNum);
+      reRenderObra(s.addr);
+      loadData(); // background sync
+    })
+    .catch(e => alert('Erro ao excluir: ' + e.message));
+}
+
+// "= $3,200.00": mostra como o valor digitado foi entendido
+function xtPrevia() {
+  const el = document.getElementById('xs_previa'); if (!el) return;
+  const v = parseMoney(document.getElementById('xs_valor').value);
+  el.innerHTML = isNaN(v) ? '' : `<span class="xt-zero">= ${$$(v)}</span>`;
+}
+
+// Material extra: o cobrado acompanha o pago até o Nilmar mexer nele (sem margem
+// automática) e o lucro do item aparece enquanto ele digita.
+function xtMatInput(cobrado) {
+  const pago = document.getElementById('xm_pago'), cob = document.getElementById('xm_cob');
+  if (cobrado) _xmCobTocado = true;
+  else if (!_xmCobTocado) cob.value = pago.value;
+  document.getElementById('xm_lucro').innerHTML = lucroItemHTML(pago.value, cob.value);
+}
+function xtMatFunc() {
+  const on = document.getElementById('xm_func').checked, pago = document.getElementById('xm_pago');
+  pago.disabled = on;
+  pago.value = on ? '0' : '';
+  document.getElementById('xm_lucro').innerHTML = lucroItemHTML(pago.value, document.getElementById('xm_cob').value);
+}
+
 async function saveRowEdit() {
   const btn = document.getElementById('rowEditSaveBtn');
   btn.disabled = true;
   btn.innerHTML = '<div class="spinner" style="width:14px;height:14px;border-width:2px;border-top-color:#fff;display:inline-block"></div> Salvando...';
   try {
     const addr = EDIT_ROW_STATE.addr;
-    if (EDIT_ROW_STATE.type === 'material') {
-      const raw = document.getElementById('em_amount').value.replace(',', '.');
-      const newAmount = raw ? parseFloat(raw) : null;
+    if (EDIT_ROW_STATE.type === 'extra' || EDIT_ROW_STATE.type === 'servextra') {
+      const v = id => (document.getElementById(id).value || '').trim();
+      if (EDIT_ROW_STATE.type === 'servextra' || EDIT_ROW_STATE.tipo === 'servico') {
+        const desc = v('xs_desc'), valor = parseMoney(v('xs_valor')), data = v('xs_data');
+        if (!desc) throw new Error('Descreva o que vai ser feito no serviço extra.');
+        if (!(valor > 0)) throw new Error('Informe o valor acordado com o cliente (ex.: 3200 ou 3,200.00).');
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) throw new Error('Informe a data do acordo.');
+        const p = { addr, desc, valor: String(valor), data, joist: v('xs_joist'), obs: v('xs_obs') };
+        const editando = EDIT_ROW_STATE.type === 'servextra', rowNum = EDIT_ROW_STATE.rowNum;
+        await apiWrite(Object.assign(editando ? { action: 'updateServicoExtra', rowNum } : { action: 'addServicoExtra' }, p));
+        // reflete na hora; o loadData abaixo traz o nº de linha real
+        const novo = { addr: normAddr(addr), desc, valor, data, joist: p.joist, obs: p.obs };
+        if (editando) { const i = PROC.servExtras.findIndex(s => s._row === rowNum); if (i >= 0) Object.assign(PROC.servExtras[i], novo); }
+        else PROC.servExtras.push(Object.assign({ _row: -Date.now() }, novo));
+        showToast(editando ? 'Serviço extra atualizado' : 'Serviço extra adicionado: ' + $$(valor));
+      } else {
+        const desc = v('xm_desc'), data = v('xm_data'), empresa = v('xm_empresa');
+        const doFunc = document.getElementById('xm_func').checked;
+        const pago = doFunc ? 0 : parseMoney(v('xm_pago')), cob = parseMoney(v('xm_cob'));
+        if (!desc) throw new Error('Descreva o que foi comprado.');
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) throw new Error('Informe a data da compra.');
+        if (!empresa) throw new Error('Selecione a empresa.');
+        if (!doFunc && !(pago > 0)) throw new Error('Informe o valor pago. Se a compra foi lançada pelo funcionário no app, marque a opção abaixo.');
+        if (!(cob > 0)) throw new Error('Informe o valor cobrado do cliente.');
+        let comprovante = '';
+        const files = Array.from((document.getElementById('xm_files') || {}).files || []);
+        if (files.length && !(await uploadFiles(files, 'xm_fileStatus', u => comprovante = u, addr, 'Comprovantes')))
+          throw new Error('Não foi possível enviar o comprovante — veja a mensagem abaixo do campo.');
+        const obs = doFunc ? 'Compra lançada pelo funcionário no app de horas — o custo já está na obra.' : '';
+        await apiWrite({ action: 'addMaterial', addr, dataCom: data, isExtra: 'Sim', desc,
+          amount: String(pago), valorCobrado: String(cob), comprovante, obs, empresa });
+        PROC.materials.push({ _row: -Date.now(), ts: new Date(), addr: normAddr(addr), dataCom: data, desc,
+          amount: pago, cobradoRaw: cob, company: empresa, comprovante, isExtra: true });
+        showToast('Material extra adicionado: cobrado ' + $$(cob) + (cob - pago > 0 ? ' (lucro ' + $$(cob - pago) + ')' : ''));
+      }
+      closeEditModal();
+      reRenderObra(addr);
+      loadData(); // background sync
+      return;
+    } else if (EDIT_ROW_STATE.type === 'material') {
+      const raw = document.getElementById('em_amount').value.trim();
+      const newAmount = raw ? parseMoney(raw) : null;
+      if (raw && isNaN(newAmount)) throw new Error('Valor pago inválido (ex.: 1500 ou 1,500.00).');
       const isExtraVal = document.getElementById('em_isExtra').value;
-      const cobradoStr = (document.getElementById('em_cobrado').value || '').replace(',', '.').trim();
-      const newCobrado = (isExtraVal === 'Sim' && cobradoStr && !isNaN(parseFloat(cobradoStr))) ? parseFloat(cobradoStr) : null;
+      const cobradoStr = (document.getElementById('em_cobrado').value || '').trim();
+      const newCobrado = (isExtraVal === 'Sim' && cobradoStr && !isNaN(parseMoney(cobradoStr))) ? parseMoney(cobradoStr) : null;
       const params = {
         action:  'updateMaterial',
         rowNum:  EDIT_ROW_STATE.rowNum,
@@ -5552,8 +5865,8 @@ function openEditOrcamento(addr) {
 }
 
 async function saveOrcamento() {
-  const raw = document.getElementById('orcModalInput').value.replace(',', '.');
-  const val = parseFloat(raw);
+  const raw = document.getElementById('orcModalInput').value.trim();
+  const val = parseMoney(raw);
   const msgEl = document.getElementById('orcModalMsg');
   if (!raw || isNaN(val) || val <= 0) {
     msgEl.className = 'f-alert err'; msgEl.textContent = 'Informe um valor válido.'; msgEl.style.display = 'flex';

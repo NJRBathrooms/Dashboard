@@ -136,6 +136,21 @@ function findValues(byTitle, keywords) {
   return null;
 }
 
+// 1 linha = 1 serviço extra acordado com o cliente. Só receita: o custo do serviço
+// (horas, material) está nos lançamentos normais da obra (docs/2026-11-30-extras-do-cliente.md).
+function servicosExtrasDe(values) {
+  return rowsToObjects(values).map(r => ({
+    _row: r._row,
+    addr: String(r['Endereço da Obra'] || '').trim(),
+    // texto 'YYYY-MM-DD' (como o app grava) ou data convertida pelo Sheets ('YYYY/MM/DD HH:mm:ss')
+    data: String(r['Data do Acordo'] == null ? '' : r['Data do Acordo']).trim().slice(0, 10).replace(/\//g, '-'),
+    desc: String(r['Descrição'] || '').trim(),
+    valor: Number(r['Valor Acordado ($)']) || 0,
+    joist: String(r['Nº Joist'] == null ? '' : r['Nº Joist']).trim(),
+    obs: String(r['Observações'] || '').trim(),
+  })).filter(s => s.addr && s.desc);
+}
+
 // readAll completo (igual ao do dashboard)
 async function readAll() {
   const { byTitle } = await readWorkbook();
@@ -155,7 +170,10 @@ async function readAll() {
   const dryw  = findValues(byTitle, ['pessoa', 'diária']);
   // pelo título, não por palavra-chave: "Nome"/"E-mail" são genéricos demais (CURSO_SHEET em _curso.js)
   const curso = byTitle['Curso Schluter'];
+  // Extras do cliente — serviço extra (SERVEXTRA_SHEET em _actions.js), também pelo título
+  const sext  = byTitle['Serviços Extras'];
   return {
+    servicosExtras: servicosExtrasDe(sext),
     // Interessados no curso Schluter — 1 linha = 1 pessoa (formulário público)
     cursoSchluter:  curso ? rowsToObjects(curso).map(r => ({
       _row: r._row,
@@ -444,7 +462,7 @@ function normStr(s) { return String(s || '').trim().toLowerCase().replace(/\s+/g
 module.exports = {
   SPREADSHEET_ID,
   sheetsApi, driveApi, gmailApi, sendEmail, nowFriendly,
-  readAll, readEmpData, readEmpCredentials, readWorkbook, findValues, rowsToObjects,
+  readAll, readEmpData, readEmpCredentials, readWorkbook, findValues, rowsToObjects, servicosExtrasDe,
   loadSheetIndex, findSheetEntry, createSheet, nowInTz, colLetter, buildRow,
   appendRow, appendRows, updateCell, updateRowCells, batchUpdateRows, deleteRow, readColumn, normStr, q,
 };

@@ -252,6 +252,109 @@ async function deleteMaterial(params) {
   return { ok: true };
 }
 
+// ── EXTRAS DO CLIENTE: SERVIÇO EXTRA (docs/2026-11-30-extras-do-cliente.md) ──
+// A receita da obra tem três partes: valor combinado (Orçamento, em Cadastro de
+// Obras), serviço extra (esta aba) e material extra (aba de compras, com pago e
+// cobrado). O serviço extra guarda só RECEITA: o custo dele (horas da equipe,
+// material usado) entra na obra pelos lançamentos de sempre — por isso não há
+// coluna de custo aqui, e o lucro fecha no total da obra.
+const SERVEXTRA_SHEET = 'Serviços Extras';
+// Nenhum cabeçalho pode casar com a busca por palavra-chave de outra aba
+// (ex.: "Valor do serviço" é da aba de subcontratos). A aba é lida pelo título.
+const SERVEXTRA_HEADERS = ['Carimbo de data/hora', 'Endereço da Obra', 'Data do Acordo', 'Descrição',
+  'Valor Acordado ($)', 'Nº Joist', 'Observações'];
+
+async function servExtraSheet(criar) {
+  let { index } = await G.loadSheetIndex();
+  let sh = index.find(s => s.title === SERVEXTRA_SHEET);
+  if (!sh && criar) {
+    await G.createSheet(SERVEXTRA_SHEET, SERVEXTRA_HEADERS);
+    ({ index } = await G.loadSheetIndex());
+    sh = index.find(s => s.title === SERVEXTRA_SHEET);
+  }
+  return sh || null;
+}
+
+// Valor em dólar: aceita número ou texto numérico puro. "3,200" é recusado em vez
+// de virar 3 — a tela já manda o valor normalizado.
+function dinheiro(v) {
+  const n = typeof v === 'number' ? v : Number(String(v == null ? '' : v).trim());
+  return String(v == null ? '' : v).trim() !== '' && isFinite(n) ? Math.round(n * 100) / 100 : NaN;
+}
+
+function validaServExtra(params) {
+  const addr = String(params.addr || '').trim();
+  if (!addr) return { error: 'Endereço da obra obrigatório.' };
+  const desc = String(params.desc || '').trim();
+  if (!desc) return { error: 'Descreva o que vai ser feito no serviço extra.' };
+  const valor = dinheiro(params.valor);
+  if (!(valor > 0)) return { error: 'Informe o valor acordado com o cliente (maior que zero).' };
+  const data = String(params.data || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return { error: 'Informe a data do acordo.' };
+  return { addr, desc, valor, data, joist: String(params.joist || '').trim(), obs: String(params.obs || '').trim() };
+}
+
+// Editar/excluir chegam com o nº da linha que a tela viu. Se alguém apagou uma
+// linha acima nesse meio-tempo, o nº aponta para outro extra — confere antes.
+async function conferirLinhaServExtra(sh, rowNum, addr, desc) {
+  if (!(rowNum > 1)) return 'Linha inválida.';
+  const col = await G.readColumn(sh.title, sh.headers.indexOf('Endereço da Obra'));
+  let ok = G.normStr(col[rowNum - 1]) === G.normStr(addr);
+  if (ok && desc !== undefined) {
+    const cd = await G.readColumn(sh.title, sh.headers.indexOf('Descrição'));
+    ok = G.normStr(cd[rowNum - 1]) === G.normStr(desc);
+  }
+  return ok ? '' : 'A planilha mudou desde que a tela foi aberta. Toque em Atualizar e tente de novo.';
+}
+
+async function addServicoExtra(params) {
+  const v = validaServExtra(params);
+  if (v.error) return v;
+  const sh = await servExtraSheet(true);
+  if (!sh) return { error: 'Não foi possível criar a aba "' + SERVEXTRA_SHEET + '".' };
+  const row = G.buildRow(sh.headers, [
+    { key: 'Carimbo de data/hora', val: G.nowInTz() },
+    { key: 'Endereço da Obra', val: v.addr },
+    { key: 'Data do Acordo', val: v.data, forceText: true },
+    { key: 'Descrição', val: v.desc },
+    { key: 'Valor Acordado ($)', val: v.valor },
+    { key: 'Nº Joist', val: v.joist, forceText: true },
+    { key: 'Observações', val: v.obs },
+  ]);
+  await G.appendRow(sh.title, row);
+  return { ok: true };
+}
+
+async function updateServicoExtra(params) {
+  const rowNum = Math.trunc(Number(params.rowNum));
+  const v = validaServExtra(params);
+  if (v.error) return v;
+  const sh = await servExtraSheet(false);
+  if (!sh) return { error: 'Aba "' + SERVEXTRA_SHEET + '" não encontrada.' };
+  const erro = await conferirLinhaServExtra(sh, rowNum, v.addr);
+  if (erro) return { error: erro };
+  await G.updateRowCells(sh.title, rowNum, sh.headers, [
+    { key: 'Data do Acordo', val: v.data, forceText: true },
+    { key: 'Descrição', val: v.desc },
+    { key: 'Valor Acordado ($)', val: v.valor },
+    { key: 'Nº Joist', val: v.joist, forceText: true },
+    { key: 'Observações', val: v.obs },
+  ]);
+  return { ok: true };
+}
+
+async function deleteServicoExtra(params) {
+  const rowNum = Math.trunc(Number(params.rowNum));
+  const addr = String(params.addr || '').trim();
+  if (!addr) return { error: 'Endereço da obra obrigatório.' };
+  const sh = await servExtraSheet(false);
+  if (!sh) return { error: 'Aba "' + SERVEXTRA_SHEET + '" não encontrada.' };
+  const erro = await conferirLinhaServExtra(sh, rowNum, addr, String(params.desc || ''));
+  if (erro) return { error: erro };
+  await G.deleteRow(sh.sheetId, rowNum);
+  return { ok: true };
+}
+
 // ── SUBCONTRATOS ──────────────────────────────────────────
 async function addSubcontrato(params) {
   const { index } = await G.loadSheetIndex();
@@ -1245,6 +1348,7 @@ module.exports = {
   addObra, closeObra, updateObra, completarObra, saveAjuste, emailReport, emailInvoice,
   addDescontoProgramado, updateDescontoProgramado, deleteDescontoProgramado, marcarParcelaDesconto,
   addMaterial, updateMaterial, deleteMaterial,
+  SERVEXTRA_SHEET, SERVEXTRA_HEADERS, addServicoExtra, updateServicoExtra, deleteServicoExtra,
   addSubcontrato, updateSubcontrato, deleteSubcontrato,
   addCliente, addLabor, updateLabor, deleteLabor,
   saveFuncionario, deleteFuncionario,

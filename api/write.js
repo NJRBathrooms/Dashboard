@@ -23,6 +23,10 @@ const HANDLERS = {
   addMaterial: A.addMaterial,
   updateMaterial: A.updateMaterial,
   deleteMaterial: A.deleteMaterial,
+  // Extras do cliente: serviço extra (docs/2026-11-30-extras-do-cliente.md)
+  addServicoExtra: A.addServicoExtra,
+  updateServicoExtra: A.updateServicoExtra,
+  deleteServicoExtra: A.deleteServicoExtra,
   addSubcontrato: A.addSubcontrato,
   updateSubcontrato: A.updateSubcontrato,
   deleteSubcontrato: A.deleteSubcontrato,
