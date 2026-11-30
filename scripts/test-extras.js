@@ -138,10 +138,10 @@ const sandbox = {
 const nomes = Object.keys(sandbox);
 const P = {};
 new Function(...nomes, '__export', code + '\n__export({ processAll, calcAddr, receitaObra, partesReceitaTxt, parseMoney, lucroItemHTML,' +
-  ' invoiceData, invoiceHTML, obraDetailHTML, renderCloseForm, openExtraCliente, openEditServExtra, confirmDeleteServExtra,' +
-  ' saveRowEdit, openEditMaterial, atualizaLucroMat,' +
+  ' invoiceData, invoiceHTML, obraDetailHTML, renderCloseForm, openNovoServExtra, openEditServExtra, confirmDeleteServExtra,' +
+  ' saveRowEdit, openEditMaterial, atualizaLucroMat, submitMaterial,' +
   ' setDB: v => { DB = v }, getPROC: () => PROC, estado: () => EDIT_ROW_STATE,' +
-  ' setT4: v => { SEL_ADDR_T4 = v } });')(...nomes.map(k => sandbox[k]), o => Object.assign(P, o));
+  ' setT4: v => { SEL_ADDR_T4 = v }, setMat: v => { SEL_ADDR_MAT = v } });')(...nomes.map(k => sandbox[k]), o => Object.assign(P, o));
 function carregar() { P.setDB(JSON.parse(JSON.stringify(DBFIX))); P.processAll(); }
 const IDS = { donut: 'd', budget: 'b', bar: 'r' };
 const valores = (o) => { Object.entries(o).forEach(([k, v]) => { mkEl(k).value = v; }); };
@@ -259,7 +259,7 @@ const ultimo = () => writes[writes.length - 1];
     assert.ok(tela.includes('Combinado $14,000.00 + serviços extras $3,200.00 + materiais extras $970.00'));
     assert.ok(tela.includes('$18,170.00'), 'receita total');
     assert.ok(tela.includes('$17,070.00'), 'lucro estimado');
-    assert.ok(tela.includes('Extras do Cliente') && tela.includes("openExtraCliente('" + ADDR_A + "')"));
+    assert.ok(tela.includes('Extras do Cliente') && tela.includes("openNovoServExtra('" + ADDR_A + "')"));
     assert.ok(!/undefined|NaN/.test(tela), 'saiu lixo na tela');
   });
   await teste('lista de extras tem serviço e material, sem o serviço da outra obra', async () => {
@@ -270,7 +270,7 @@ const ultimo = () => writes[writes.length - 1];
   });
   await teste('obra sem extra nenhum ainda oferece o botão', async () => {
     const t = P.obraDetailHTML(ADDR_B, IDS);
-    assert.ok(t.includes("openExtraCliente('" + ADDR_B + "')"));
+    assert.ok(t.includes("openNovoServExtra('" + ADDR_B + "')"));
   });
   const inv = P.invoiceHTML(ADDR_A);
   await teste('invoice separa combinado, serviços extras e materiais extras, nessa ordem', async () => {
@@ -320,11 +320,12 @@ const ultimo = () => writes[writes.length - 1];
     assert.ok(mkEl('rowEditModalBody').innerHTML.includes('Lucro neste item: $100.00 (20% sobre o custo)'));
   });
 
-  console.log('— modal “+ Extra do cliente”');
+  console.log('— modal “+ Serviço extra”');
   await teste('serviço extra: grava com o valor normalizado ("3,200" → 3200)', async () => {
     carregar(); writes.length = 0; alerts.length = 0;
-    P.openExtraCliente(ADDR_A);
-    assert.strictEqual(P.estado().tipo, 'servico');
+    P.openNovoServExtra(ADDR_A);
+    assert.strictEqual(P.estado().type, 'servextra');
+    assert.strictEqual(P.estado().rowNum, null);
     assert.ok(mkEl('rowEditModalBody').innerHTML.includes('xs_desc'));
     valores({ xs_desc: 'Trocar o registro', xs_valor: '3,200', xs_data: '2026-11-25', xs_joist: '', xs_obs: '' });
     await P.saveRowEdit();
@@ -333,7 +334,7 @@ const ultimo = () => writes[writes.length - 1];
   });
   await teste('serviço extra sem descrição ou sem valor não grava', async () => {
     carregar(); writes.length = 0; alerts.length = 0;
-    P.openExtraCliente(ADDR_A);
+    P.openNovoServExtra(ADDR_A);
     valores({ xs_desc: '', xs_valor: '500', xs_data: '2026-11-25' });
     await P.saveRowEdit();
     valores({ xs_desc: 'Algo', xs_valor: '' });
@@ -341,42 +342,28 @@ const ultimo = () => writes[writes.length - 1];
     assert.strictEqual(writes.length, 0);
     assert.ok(/descreva/i.test(alerts[0]) && /valor acordado/i.test(alerts[1]), alerts.join(' | '));
   });
-  await teste('material extra: grava pago e cobrado como custo extra', async () => {
-    carregar(); writes.length = 0; alerts.length = 0;
-    P.openExtraCliente(ADDR_A, 'material');
-    assert.strictEqual(P.estado().tipo, 'material');
-    mkEl('xm_func').checked = false;
-    valores({ xm_desc: 'Bench extra', xm_data: '2026-11-25', xm_empresa: 'NJR Bathrooms', xm_pago: '500', xm_cob: '650' });
-    await P.saveRowEdit();
-    assert.deepStrictEqual(alerts, []);
+  // Decisão de 30/11/2026: material extra NÃO entra pelo modal, só por Registros
+  await teste('o modal não oferece material extra e aponta para Registros › Compras', async () => {
+    P.openNovoServExtra(ADDR_A);
+    const h = mkEl('rowEditModalBody').innerHTML;
+    assert.ok(h.includes('Registros › Compras de Materiais') && h.includes('É um custo extra para o cliente pagar?'));
+    assert.ok(!/xm_|Valor pago|Material extra<small/.test(h), 'o modal ainda tem campos de material');
+    const tela = P.obraDetailHTML(ADDR_A, IDS);
+    assert.ok(!tela.includes('Extra do cliente</button>'), 'botão antigo "Extra do cliente" ainda na tela');
+    assert.ok(tela.includes('Serviço extra</button>'));
+  });
+  await teste('material extra continua entrando por Registros › Compras ("1,500" → 1500)', async () => {
+    carregar(); writes.length = 0;
+    P.setMat(ADDR_A);
+    valores({ matDataCom: '2026-11-25', matIsExtra: 'Sim', matDesc: 'Bench de pedra', matAmount: '1,500',
+      matCobrado: '1,800', matObs: '', matEmpresa: 'NJR Bathrooms' });
+    await P.submitMaterial();
     const w = ultimo();
+    assert.ok(w, 'nada foi gravado: ' + mkEl('matMsg').innerHTML);
     assert.strictEqual(w.action, 'addMaterial');
     assert.strictEqual(w.isExtra, 'Sim');
-    assert.strictEqual(w.amount, '500');
-    assert.strictEqual(w.valorCobrado, '650');
-    assert.strictEqual(w.obs, '');
-  });
-  await teste('material comprado pelo funcionário: pago 0, sem custo em dobro', async () => {
-    carregar(); writes.length = 0; alerts.length = 0;
-    P.openExtraCliente(ADDR_A, 'material');
-    mkEl('xm_func').checked = true;
-    // o campo pago ainda tem o que foi digitado antes de marcar a opção: tem que ir 0 mesmo assim
-    valores({ xm_desc: 'Thermostat', xm_data: '2026-11-25', xm_empresa: 'NJR Bathrooms', xm_pago: '180', xm_cob: '270' });
-    await P.saveRowEdit();
-    assert.deepStrictEqual(alerts, []);
-    assert.strictEqual(ultimo().amount, '0');
-    assert.match(ultimo().obs, /funcion/i);
-    mkEl('xm_func').checked = false;
-  });
-  await teste('material extra sem valor pago (e sem a opção do funcionário) não grava', async () => {
-    carregar(); writes.length = 0; alerts.length = 0;
-    P.openExtraCliente(ADDR_A, 'material');
-    valores({ xm_desc: 'Bench', xm_data: '2026-11-25', xm_empresa: 'NJR Bathrooms', xm_pago: '', xm_cob: '650' });
-    await P.saveRowEdit();
-    valores({ xm_pago: '500', xm_cob: '' });
-    await P.saveRowEdit();
-    assert.strictEqual(writes.length, 0);
-    assert.ok(/valor pago/i.test(alerts[0]) && /cobrado/i.test(alerts[1]), alerts.join(' | '));
+    assert.strictEqual(w.amount, '1500');
+    assert.strictEqual(w.valorCobrado, '1800');
   });
   await teste('editar serviço extra manda a linha e o endereço da obra', async () => {
     carregar(); writes.length = 0; alerts.length = 0;

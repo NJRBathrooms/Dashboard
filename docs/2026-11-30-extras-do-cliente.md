@@ -41,6 +41,10 @@ lançado como compra normal, não como material extra.
    tela mostra o lucro do item enquanto o Nilmar digita.
 3. Os lançamentos antigos (Holbrook, Garden St, Thatcher, Berkeley) são corrigidos depois,
    com o Nilmar, já pela tela nova.
+4. (30/11/2026, depois do 1º deploy) **Material extra só por Registros › Compras de Materiais**,
+   pela pergunta "É um custo extra para o cliente pagar?". O botão da obra lança só serviço
+   extra, para não haver dois caminhos para a mesma coisa. Com isso saiu também a opção "a compra
+   já foi lançada pelo funcionário no app" (pago = 0), que só existia no modal.
 
 ## Aba "Serviços Extras"
 
@@ -57,13 +61,14 @@ se a linha ainda é da mesma obra (e, ao excluir, da mesma descrição) antes de
 ## Telas
 
 - **Obra** (Controle de Obras e Obras Finalizadas):
-  - botão **"+ Extra do cliente"** → escolhe Serviço extra ou Material extra;
-  - seção **"Extras do cliente"**: uma lista com data, tipo, descrição, custo, cobrado e lucro;
+  - botão **"+ Serviço extra"** (no card do cliente e na seção de extras) → o que vai ser feito,
+    valor acordado, data do acordo, nº do Joist e observações. O modal lembra onde se lança
+    material extra;
+  - seção **"Extras do Cliente"**: uma lista com serviços e materiais extras — data, tipo,
+    descrição, custo, cobrado e lucro (cartões no celular);
   - "Custo total para o cliente" e "Receita total" mostram as três partes;
   - o lápis do orçamento vira **"Editar valor combinado"**, com o aviso de que extra não entra ali.
-- **Material extra** (no modal e em Registros › Compras): lucro do item ao vivo. No modal, a
-  opção "a compra já foi lançada pelo funcionário no app" aceita pago = 0, para não contar o
-  custo duas vezes.
+- **Material extra** (só em Registros › Compras de Materiais): lucro do item ao vivo.
 - **Invoice (consulta)**: valor combinado, bloco de serviços extras, bloco de materiais extras
   (sempre pelo valor cobrado, nunca o custo), resumo das três partes e total.
 
