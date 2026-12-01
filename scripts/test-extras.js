@@ -351,6 +351,8 @@ const ultimo = () => writes[writes.length - 1];
     const tela = P.obraDetailHTML(ADDR_A, IDS);
     assert.ok(!tela.includes('Extra do cliente</button>'), 'botão antigo "Extra do cliente" ainda na tela');
     assert.ok(tela.includes('Serviço extra</button>'));
+    // nenhum texto da página pode mandar usar o botão que não existe mais
+    assert.ok(!/Extra do cliente”/.test(html), 'algum aviso ainda manda usar “+ Extra do cliente”');
   });
   await teste('material extra continua entrando por Registros › Compras ("1,500" → 1500)', async () => {
     carregar(); writes.length = 0;
