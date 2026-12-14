@@ -357,6 +357,15 @@ async function deleteCusto(params) {
 }
 
 // ── MANUTENÇÃO ────────────────────────────────────────────
+// Antes de editar/excluir pelo nº da linha, confere se ela ainda é da casa que a tela
+// mostrou: se uma linha acima foi apagada na planilha, os números andam. Sem endereço
+// esperado (página antiga em cache), não confere.
+async function conferirLinhaMan(ssId, sh, rowNum, addrEsperado) {
+  if (!clean(addrEsperado)) return '';
+  const linha = await R.readRentalRow(ssId, sh.title, rowNum, sh.headers);
+  return norm(linha && linha['Endereço']) === norm(addrEsperado) ? ''
+    : 'A planilha mudou desde que a tela foi aberta. Atualize a página e tente de novo.';
+}
 async function saveManutencao(params) {
   const { ssId, sh } = await ctx('Manutenção');
   const addr = clean(params.addr);
@@ -377,6 +386,8 @@ async function saveManutencao(params) {
   ];
   const rowNum = parseInt(params.rowNum);
   if (rowNum && rowNum >= 2) {
+    const erro = await conferirLinhaMan(ssId, sh, rowNum, params.addrOriginal);
+    if (erro) return { error: erro };
     await R.updateRentalCells(ssId, sh.title, rowNum, sh.headers, [{ key: 'Carimbo de data/hora', val: R.nowInTz() }].concat(fields));
     return { ok: true, updated: true };
   }
@@ -388,6 +399,8 @@ async function deleteManutencao(params) {
   const { ssId, sh } = await ctx('Manutenção');
   const rowNum = parseInt(params.rowNum);
   if (!rowNum || rowNum < 2) return { error: 'Registro inválido.' };
+  const erro = await conferirLinhaMan(ssId, sh, rowNum, params.addr);
+  if (erro) return { error: erro };
   await R.deleteRentalRow(ssId, sh.sheetId, rowNum);
   return { ok: true };
 }

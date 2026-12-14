@@ -72,6 +72,7 @@ body { margin:0; font-family:'Segoe UI',system-ui,sans-serif; background:#eef2f6
 .mini-btn.sec { background:#eef3f8; color:var(--navy); }
 .mini-btn.danger { background:rgba(231,76,60,.1); color:#e74c3c; }
 .mini-btn.ord-btn { padding:7px 9px; }
+input[type=file] { max-width:100%; } /* no celular o "Nenhum arquivo escolhido" passava da borda */
 .mini-btn:disabled { opacity:.32; cursor:default; }
 .f-label { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:#7b8ea4; margin-bottom:5px; display:block; }
 .f-input, .f-select { width:100%; padding:11px 13px; border:2px solid #dde7f1; border-radius:9px; font-size:14px; background:#fff; }
@@ -1085,14 +1086,15 @@ function renderMan(){
     +'<td>'+esc(m['Endereço'])+'</td><td>'+fmtDate(m['Data de Conclusão'])+'</td><td>'+esc(m['Tipo de Serviço']||'—')+'</td>'
     +'<td>'+esc(m['Empresa Subcontratada']||'—')+'</td><td>'+$$(parseAmt(m['Valor do Serviço']))+'</td>'
     +'<td>'+esc(m['Status Pagamento']||'—')+'</td>'
-    +'<td>'+(m['Anexar Invoice']?'<a href="'+esc(m['Anexar Invoice'])+'" target="_blank" class="badge2 b-info"><i class="fas fa-file"></i> Invoice</a>':'—')+'</td>'
-    +'<td><button class="mini-btn danger" onclick="delMan('+m._row+')"><i class="fas fa-trash"></i></button></td></tr>').join('');
+    // sem invoice: o botão "Anexar" abre a edição (invoice esquecido no cadastro)
+    +'<td>'+(m['Anexar Invoice']?'<a href="'+esc(m['Anexar Invoice'])+'" target="_blank" class="badge2 b-info"><i class="fas fa-file"></i> Invoice</a>':'<button class="mini-btn sec" title="Anexar o invoice" onclick="editMan('+m._row+')"><i class="fas fa-paperclip"></i> Anexar</button>')+'</td>'
+    +'<td style="white-space:nowrap"><button class="mini-btn sec" title="Editar" onclick="editMan('+m._row+')"><i class="fas fa-pen"></i></button> <button class="mini-btn danger" title="Excluir" onclick="delMan('+m._row+')"><i class="fas fa-trash"></i></button></td></tr>').join('');
   document.getElementById('tab4').innerHTML=
     '<div class="card2"><div class="sec-title"><i class="fas fa-screwdriver-wrench"></i> Nova manutenção</div>'
     +'<div class="mb addr-wrap"><label class="f-label">Endereço da casa *</label><input class="f-input" id="mAddr" placeholder="Digite para filtrar…" autocomplete="off" oninput="mFilter(this.value)" onfocus="mFilter(this.value)" onblur="setTimeout(()=>document.getElementById(\'mDD\').style.display=\'none\',180)"><div class="addr-dd" id="mDD"></div></div>'
     +'<div class="grid2">'
     +'<div><label class="f-label">Data de conclusão</label><input class="f-input" id="mData" type="date" value="'+todayISO()+'"></div>'
-    +'<div><label class="f-label">Tipo de serviço</label><select class="f-select" id="mTipo" onchange="document.getElementById(\'mTipoOutro\').style.display=this.value===\'Others\'?\'block\':\'none\'">'+TIPOS_SERVICO.map(t=>'<option>'+t+'</option>').join('')+'</select><input class="f-input" id="mTipoOutro" placeholder="Especifique o tipo" style="display:none;margin-top:8px"></div>'
+    +'<div><label class="f-label">Tipo de serviço</label>'+tipoSelectHTML('mTipo','')+'</div>'
     +'</div>'
     +'<div class="mb" style="margin-top:12px"><label class="f-label">Descrição do serviço</label><input class="f-input" id="mDesc"></div>'
     +'<div class="grid2">'
@@ -1106,33 +1108,48 @@ function renderMan(){
     +'<div style="text-align:right"><button class="btn-primary2" id="mSaveBtn" onclick="saveMan()"><i class="fas fa-plus"></i> Adicionar manutenção</button></div></div>'
     +'<div class="card2"><div class="sec-title"><i class="fas fa-list"></i> Manutenções recentes</div><div class="tbl-wrap"><table><thead><tr><th>Casa</th><th>Conclusão</th><th>Tipo</th><th>Empresa</th><th>Valor</th><th>Status</th><th>Invoice</th><th></th></tr></thead><tbody>'+(list||'<tr><td colspan="8" class="empty">Nenhuma manutenção</td></tr>')+'</tbody></table></div></div>';
 }
+// Seletor do tipo de serviço (cadastro e edição). Tipo fora da lista → "Others" + o texto.
+function tipoSelectHTML(id,atual){
+  const naLista=TIPOS_SERVICO.find(t=>norm(t)===norm(atual));
+  const sel=naLista||(String(atual||'').trim()?'Others':TIPOS_SERVICO[0]);
+  return '<select class="f-select" id="'+id+'" onchange="document.getElementById(\''+id+'Outro\').style.display=this.value===\'Others\'?\'block\':\'none\'">'
+    +TIPOS_SERVICO.map(t=>'<option'+(t===sel?' selected':'')+'>'+t+'</option>').join('')+'</select>'
+    +'<input class="f-input" id="'+id+'Outro" placeholder="Especifique o tipo" value="'+(naLista?'':esc(atual||''))+'" style="display:'+(sel==='Others'?'block':'none')+';margin-top:8px">';
+}
+function tipoValor(id){ const t=document.getElementById(id).value; return t==='Others'?(document.getElementById(id+'Outro').value.trim()||'Others'):t; }
+// Sobe o invoice para a pasta da casa no Drive (.../<casa>/Invoices) e devolve o link
+async function uploadInvoice(addr,file){
+  const fr=await apiWrite({action:'getDocsFolder',addr,subfolder:'Invoices'});
+  const b64=await fileB64(file);
+  const up=await apiWrite({action:'uploadFile',folderId:fr.id,fileBase64:b64,fileName:'invoice_'+Date.now()+'_'+file.name,mimeType:file.type||'application/octet-stream'});
+  if(!up.fileUrl) throw new Error('O invoice não foi enviado. Tente de novo.');
+  return up.fileUrl;
+}
 function mFilter(v){ const dd=document.getElementById('mDD'); const q=norm(v); const opts=DB.casas.map(c=>c['Endereço']).filter(a=>a&&(!q||norm(a).includes(q))); dd.innerHTML=opts.map(a=>'<div onmousedown="document.getElementById(\'mAddr\').value=\''+esc(a).replace(/'/g,"\\'")+'\'">'+esc(a)+'</div>').join(''); dd.style.display=opts.length?'block':'none'; }
 async function saveMan(){
   const addr=document.getElementById('mAddr').value.trim(); if(!addr){ showToast('Endereço obrigatório',true); return; }
-  let tipo=document.getElementById('mTipo').value; if(tipo==='Others') tipo=document.getElementById('mTipoOutro').value.trim()||'Others';
+  const tipo=tipoValor('mTipo');
   const btn=document.getElementById('mSaveBtn'); btn.disabled=true; btn.innerHTML='<span class="spinner"></span> Salvando…';
   try{
-    let invoiceUrl='';
-    if(manPhoto){
-      const fr=await apiWrite({action:'getDocsFolder',addr,subfolder:'Invoices'});
-      const b64=await fileB64(manPhoto);
-      const up=await apiWrite({action:'uploadFile',folderId:fr.id,fileBase64:b64,fileName:'invoice_'+Date.now()+'_'+manPhoto.name,mimeType:manPhoto.type||'application/octet-stream'});
-      invoiceUrl=up.fileUrl||'';
-    }
+    const invoiceUrl=manPhoto?await uploadInvoice(addr,manPhoto):'';
     await apiWrite({action:'saveManutencao',addr,dataConclusao:document.getElementById('mData').value,tipo,desc:document.getElementById('mDesc').value,empresa:document.getElementById('mEmp').value,contato:document.getElementById('mCont').value,valor:document.getElementById('mVal').value,status:document.getElementById('mStatus').value,invoiceUrl});
     manPhoto=null; showToast('Manutenção adicionada'); await loadData();
   }catch(e){ showToast(e.message,true); }
   finally{ btn.disabled=false; btn.innerHTML='<i class="fas fa-plus"></i> Adicionar manutenção'; }
 }
 function fileB64(file){ return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(String(r.result).split(',')[1]); r.onerror=rej; r.readAsDataURL(file); }); }
-async function delMan(rowNum){ if(!confirm('Excluir manutenção?'))return; try{ await apiWrite({action:'deleteManutencao',rowNum}); showToast('Excluída'); await loadData(); }catch(e){ showToast(e.message,true); } }
+// addr vai junto para o servidor conferir que a linha ainda é desta manutenção
+async function delMan(rowNum){ if(!confirm('Excluir manutenção?'))return; const m=DB.manutencao.find(x=>x._row===rowNum); try{ await apiWrite({action:'deleteManutencao',rowNum,addr:m?m['Endereço']:''}); closeModal(); showToast('Excluída'); await loadData(); }catch(e){ showToast(e.message,true); } }
+let manEditFile=null;
 function editMan(row){
   const m=DB.manutencao.find(x=>x._row===row); if(!m){ showToast('Manutenção não encontrada',true); return; }
+  manEditFile=null;
+  const inv=m['Anexar Invoice']||'';
   openModal('<div class="modal-title"><i class="fas fa-pen"></i> Editar manutenção — '+esc(m['Endereço'])+'</div>'
     +'<div class="mb"><label class="f-label">Endereço *</label><select class="f-select" id="emAddr">'+casaSelectOptions(m['Endereço'])+'</select></div>'
     +'<div class="grid2">'
     +'<div><label class="f-label">Data de conclusão</label><input class="f-input" id="emData" type="date" value="'+(m['Data de Conclusão']?isoOf(m['Data de Conclusão']):'')+'"></div>'
-    +'<div><label class="f-label">Tipo de serviço</label><input class="f-input" id="emTipo" value="'+esc(m['Tipo de Serviço']||'')+'"></div>'
+    +'<div><label class="f-label">Tipo de serviço</label>'+tipoSelectHTML('emTipo',m['Tipo de Serviço']||'')+'</div>'
     +'</div>'
     +'<div class="mb" style="margin-top:12px"><label class="f-label">Descrição</label><input class="f-input" id="emDesc" value="'+esc(m['Descrição do Serviço']||'')+'"></div>'
     +'<div class="grid2">'
@@ -1142,19 +1159,27 @@ function editMan(row){
     +'<div><label class="f-label">Valor ($)</label><input class="f-input" id="emVal" type="number" step="0.01" value="'+parseAmt(m['Valor do Serviço'])+'"></div>'
     +'<div><label class="f-label">Status pagamento</label><select class="f-select" id="emStatus"><option'+(norm(m['Status Pagamento'])==='pendente'?' selected':'')+'>Pendente</option><option'+(norm(m['Status Pagamento'])==='pago'?' selected':'')+'>Pago</option></select></div>'
     +'</div>'
+    // invoice: anexar o que foi esquecido no cadastro, ou trocar o atual
+    +'<div class="mb" style="margin-top:12px"><label class="f-label">'+(inv?'Trocar o invoice (opcional)':'Anexar invoice (opcional)')+'</label>'
+    +(inv?'<div style="margin-bottom:8px"><a href="'+esc(inv)+'" target="_blank" class="badge2 b-info"><i class="fas fa-file"></i> Ver o invoice atual</a></div>':'')
+    +'<input type="file" id="emFile" accept="image/*,application/pdf" onchange="manEditFile=this.files[0]||null"></div>'
     +'<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px">'
     +'<button class="mini-btn danger" style="margin-right:auto" onclick="delMan('+row+')"><i class="fas fa-trash"></i> Excluir</button>'
     +'<button class="mini-btn sec" onclick="closeModal()">Cancelar</button>'
-    +'<button class="btn-primary2" onclick="saveManEdit('+row+',this)">Salvar</button></div>');
+    +'<button class="btn-primary2" onclick="saveManEdit('+row+',this)">Salvar alterações</button></div>');
 }
 async function saveManEdit(row,btn){
   const m=DB.manutencao.find(x=>x._row===row); if(!m)return;
   const addr=document.getElementById('emAddr').value; if(!addr){ showToast('Endereço obrigatório',true); return; }
+  const file=manEditFile;
   await runBtn(btn, async()=>{
-    try{ await apiWrite({action:'saveManutencao',rowNum:row,addr,dataConclusao:document.getElementById('emData').value,tipo:document.getElementById('emTipo').value,desc:document.getElementById('emDesc').value,empresa:document.getElementById('emEmp').value,contato:document.getElementById('emCont').value,valor:document.getElementById('emVal').value,status:document.getElementById('emStatus').value,invoiceUrl:m['Anexar Invoice']||''});
-      closeModal(); showToast('Manutenção atualizada'); await loadData();
+    try{
+      // sem arquivo novo, mantém o invoice que já estava
+      const invoiceUrl=file?await uploadInvoice(addr,file):(m['Anexar Invoice']||'');
+      await apiWrite({action:'saveManutencao',rowNum:row,addrOriginal:m['Endereço'],addr,dataConclusao:document.getElementById('emData').value,tipo:tipoValor('emTipo'),desc:document.getElementById('emDesc').value,empresa:document.getElementById('emEmp').value,contato:document.getElementById('emCont').value,valor:document.getElementById('emVal').value,status:document.getElementById('emStatus').value,invoiceUrl});
+      manEditFile=null; closeModal(); showToast(file?'Manutenção atualizada, com o invoice':'Manutenção atualizada'); await loadData();
     }catch(e){ showToast(e.message,true); }
-  });
+  }, file?'Enviando o invoice…':undefined);
 }
 
 // ══ TAB 4 — FINANCEIRO ══

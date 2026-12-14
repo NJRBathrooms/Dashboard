@@ -80,6 +80,7 @@ for (const [titulo, script] of [
   ['lint — funções inexistentes', 'test-lint.js'],
   ['render — telas num DOM simulado', 'test-render.js'],
   ['aluguéis — água, receita e telas', 'test-rentals.js'],
+  ['aluguéis — editar manutenção e anexar invoice', 'test-rentals-manut.js'],
   ['lógica — cálculo do drywall', 'test-drywall-calc.js'],
   ['lógica — editar/excluir serviço de drywall', 'test-drywall-servico.js'],
   ['lógica — cadastro/encerramento de obra', 'test-completar-obra.js'],
