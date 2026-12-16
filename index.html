@@ -267,6 +267,13 @@ tbody tr:hover td { background:#fafbfe; }
 .f-alert { border-radius:10px; padding:13px 18px; font-size:14px; font-weight:600; display:flex; align-items:center; gap:10px; margin-top:16px; }
 .f-alert.ok  { background:#d4edda; border:1px solid #c3e6cb; color:#155724; }
 .f-alert.err { background:#f8d7da; border:1px solid #f5c6cb; color:#721c24; }
+.f-alert.info { background:#eef3f8; border:1px solid #dde7f1; color:var(--navy); }
+/* Relatório contábil (aba Controle de Obras) */
+.relcont-opts { display:flex; flex-direction:column; gap:8px; }
+.relcont-opt { display:flex; align-items:center; gap:10px; border:2px solid #dde7f1; border-radius:10px; padding:11px 14px; cursor:pointer; font-size:14px; color:var(--navy); transition:border-color .15s, background .15s; }
+.relcont-opt input { accent-color:var(--orange); width:17px; height:17px; flex-shrink:0; }
+.relcont-opt:has(input:checked) { border-color:var(--orange); background:#fff8ef; }
+.relcont-opt small { display:block; color:#7b8ea4; font-size:12px; font-weight:500; }
 
 /* DRIVE BUTTON */
 .drive-btn { background:#fff; border:2px solid #4285f4; border-radius:10px; padding:10px 16px; font-size:13px; font-weight:700; color:#4285f4; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:7px; transition:all .2s; flex-shrink:0; }
@@ -589,6 +596,7 @@ tbody tr:hover td { background:#fafbfe; }
         <div id="addrDropdown" class="addr-dropdown"></div>
       </div>
       <button class="refresh-btn" onclick="loadData()"><i class="fas fa-sync-alt"></i> Atualizar</button>
+      <button class="refresh-btn" id="relContAbrirBtn" onclick="abrirRelContabil()" title="Planilha Excel para o contador"><i class="fas fa-file-excel"></i> Relatório contábil</button>
     </div>
     <div id="t1body"><div class="loading-box"><div class="spinner"></div>Carregando dados...</div></div>
     </div>
@@ -1032,6 +1040,27 @@ tbody tr:hover td { background:#fafbfe; }
     <div id="cursoBody"></div>
   </div>
 
+  </div>
+
+  <!-- Relatório contábil para o contador (gerador em assets/relatorio-contabil.js) -->
+  <div id="relContModal" class="modal-overlay">
+    <div class="modal-card" style="max-width:460px">
+      <div class="modal-title"><i class="fas fa-file-excel" style="color:var(--orange)"></i>Relatório Contábil</div>
+      <div class="comp-obra-note">Gera uma planilha Excel <strong>em inglês</strong>, no formato que o contador recebe, com os dados atualizados agora das obras e das casas de aluguel.</div>
+      <label class="f-label">O que incluir</label>
+      <div class="relcont-opts">
+        <label class="relcont-opt"><input type="radio" name="relContEscopo" value="ambos" checked><span><strong>Casas de aluguel + obras</strong><small>Tudo numa planilha só</small></span></label>
+        <label class="relcont-opt"><input type="radio" name="relContEscopo" value="obras"><span><strong>Somente obras</strong><small>Mão de obra, materiais e subcontratados por obra</small></span></label>
+        <label class="relcont-opt"><input type="radio" name="relContEscopo" value="aluguel"><span><strong>Somente casas de aluguel</strong><small>Aluguéis recebidos, manutenções e água</small></span></label>
+      </div>
+      <label class="f-label" for="relContAno" style="margin-top:16px">Ano</label>
+      <select id="relContAno" class="f-input"></select>
+      <div class="modal-actions">
+        <button class="modal-cancel-btn" onclick="fecharRelContabil()">Cancelar</button>
+        <button class="submit-btn" id="relContBtn" onclick="gerarRelContabil()" style="margin-top:0"><i class="fas fa-download"></i> Gerar Excel</button>
+      </div>
+      <div id="relContMsg" style="display:none"></div>
+    </div>
   </div>
 
   <!-- Edit Row Modal (material / subcontrato) -->
@@ -6177,6 +6206,89 @@ async function saveCompObra() {
       compObraMsg('err', 'Erro ao salvar: ' + e.message);
     }
   }, 'Salvando...');
+}
+
+// ═══════════════════ RELATÓRIO CONTÁBIL (aba Controle de Obras) ═══════════════════
+// Planilha Excel em inglês para o contador: casas de aluguel + obras, só obras ou só aluguéis, de um ano.
+// O gerador (assets/relatorio-contabil.js) e a biblioteca do Excel (assets/vendor/exceljs.min.js, ~1 MB)
+// só são baixados quando o modal abre. Os dados são lidos na hora, sem o cache local, para o relatório
+// sair com o último lançamento — e a tela é repintada com eles, para os números baterem com o relatório.
+const REL_CONT_VERSAO = '20261216';
+let REL_CONT_LIBS = null;
+function carregarScript(src) {
+  return new Promise((ok, erro) => {
+    const s = document.createElement('script');
+    s.src = src; s.onload = ok; s.onerror = () => erro(new Error('não consegui baixar ' + src.split('?')[0] + ' (verifique a internet)'));
+    document.head.appendChild(s);
+  });
+}
+function carregarRelContabil() {
+  if (!REL_CONT_LIBS) {
+    REL_CONT_LIBS = Promise.all([
+      window.ExcelJS ? null : carregarScript('/assets/vendor/exceljs.min.js?v=' + REL_CONT_VERSAO),
+      window.NJRContabil ? null : carregarScript('/assets/relatorio-contabil.js?v=' + REL_CONT_VERSAO),
+    ]).catch(e => { REL_CONT_LIBS = null; throw e; });
+  }
+  return REL_CONT_LIBS;
+}
+// anos com lançamento de obra, mais o ano corrente (do mais recente ao mais antigo)
+function relContAnos() {
+  const anos = new Set([String(new Date().getFullYear())]);
+  const add = d => { const a = d instanceof Date ? d.getFullYear() : parseInt(String(d || '').slice(0, 4), 10); if (a >= 2020 && a <= 2100) anos.add(String(a)); };
+  (PROC.labor || []).forEach(r => add(r.ts));
+  (PROC.materials || []).forEach(r => add(r.dataCom || r.ts));
+  (PROC.subs || []).forEach(r => add(r.dataCon || r.ts));
+  return [...anos].sort().reverse();
+}
+function abrirRelContabil() {
+  const sel = document.getElementById('relContAno');
+  const atual = sel.value;
+  sel.innerHTML = relContAnos().map(a => `<option value="${a}">${a}</option>`).join('');
+  if (atual && [...sel.options].some(o => o.value === atual)) sel.value = atual;
+  document.getElementById('relContMsg').style.display = 'none';
+  document.getElementById('relContModal').classList.add('open');
+  carregarRelContabil().catch(() => {});   // já vai baixando enquanto o Nilmar escolhe
+}
+function fecharRelContabil() { document.getElementById('relContModal').classList.remove('open'); }
+function relContMsg(tipo, html) {
+  const el = document.getElementById('relContMsg');
+  el.className = 'f-alert ' + tipo; el.innerHTML = html; el.style.display = 'flex';
+}
+async function gerarRelContabil() {
+  const btn = document.getElementById('relContBtn');
+  if (btn.disabled) return;
+  const escopo = (document.querySelector('input[name="relContEscopo"]:checked') || {}).value || 'ambos';
+  const ano = document.getElementById('relContAno').value || String(new Date().getFullYear());
+  const passo = t => relContMsg('info', '<div class="spinner" style="width:16px;height:16px;border-width:2px;flex-shrink:0"></div><span>' + t + '</span>');
+  btn.disabled = true;
+  try {
+    passo('Baixando o gerador...');
+    await carregarRelContabil();
+    passo('Lendo os dados atualizados das obras e das casas de aluguel...');
+    const [rd, rr] = await Promise.all([fetch('/api/data', { cache: 'no-store' }), fetch('/api/rentals-data', { cache: 'no-store' })]);
+    if (rd.status === 401 || rr.status === 401) { fecharRelContabil(); doLogout(); return; }
+    const data = await rd.json(), RT = await rr.json();
+    if (data.error) throw new Error(data.error);
+    if (RT.error) throw new Error(RT.error);
+    DB = data;
+    try { localStorage.setItem(DB_CACHE_KEY, JSON.stringify(DB)); } catch (_) {}
+    renderAll();
+    setBadge('ok', updTimeLabel());
+    passo('Montando a planilha...');
+    const r = await window.NJRContabil.gerar({ ExcelJS: window.ExcelJS, DB, PROC, RT, calcAddr, receitaObra, cobradoEff, dwServicos },
+      { escopo, ano, hoje: new Date() });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([r.buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    a.download = r.nome;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    relContMsg('ok', '<i class="fas fa-check-circle"></i><span>Pronto: <strong>' + escH(r.nome) + '</strong> foi baixado.</span>');
+  } catch (e) {
+    console.error('Relatório contábil:', e);
+    relContMsg('err', '<i class="fas fa-exclamation-triangle"></i><span>Não foi possível gerar o relatório: ' + escH(e.message || String(e)) + '</span>');
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 // Password is always required — no auto-login from session cookie.

@@ -95,6 +95,7 @@ for (const [titulo, script] of [
   ['horas — aviso de material ao Nilmar', 'test-aviso-material.js'],
   ['e-mail — formato (remetente, texto + HTML, linhas)', 'test-email-mime.js'],
   ['obra — extras do cliente (combinado, serviço e material extra)', 'test-extras.js'],
+  ['relatório contábil — planilha do contador (botão em Controle de Obras)', 'test-relatorio-contabil.js'],
 ]) {
   secao(titulo);
   const r = spawnSync(process.execPath, [path.join(__dirname, script)], { encoding: 'utf8' });
