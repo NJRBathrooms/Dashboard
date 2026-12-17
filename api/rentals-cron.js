@@ -53,6 +53,19 @@ function emailSeguro(casa, venc, faltamLabel) {
   return { subject, html };
 }
 
+// Notificação no celular de quem ativou "Contrato de aluguel a vencer" /
+// "Seguro residencial a vencer" no sino do app (api/_push.js).
+async function notificarCasa(ch, venc, faltamLabel) {
+  const contrato = ch.tipo === 'Contrato';
+  const quem = contrato ? (ch.casa.inquilino ? ' Inquilino: ' + ch.casa.inquilino + '.' : '')
+    : (ch.casa.seguradora ? ' Seguradora: ' + ch.casa.seguradora + '.' : '');
+  return require('./_push').notificar(contrato ? 'contrato' : 'seguro-casa', {
+    title: (contrato ? 'Contrato de aluguel a vencer' : 'Seguro residencial a vencer') + ' (faltam ' + faltamLabel + ')',
+    body: ch.casa.addr + ' — vence em ' + venc + '.' + quem,
+    tag: ch.tipo + '|' + ch.casa.addr,
+  });
+}
+
 module.exports = async function handler(req, res) {
   // Proteção: se CRON_SECRET estiver definido, exige o Bearer que a Vercel envia
   if (process.env.CRON_SECRET) {
@@ -88,7 +101,14 @@ module.exports = async function handler(req, res) {
       const faltam = marco === '1m' ? '1 mês' : '2 meses';
       const mail = ch.tipo === 'Contrato' ? emailContrato(ch.casa, fmtBR(d), faltam) : emailSeguro(ch.casa, fmtBR(d), faltam);
       try {
-        await sendEmail(PAULINHA, mail.subject, mail.html, true);
+        // Notificação no celular junto com o e-mail (nunca lança). O aviso só é
+        // marcado como enviado se o e-mail sair; se o e-mail falhar, amanhã
+        // e-mail e notificação saem de novo.
+        const [email] = await Promise.allSettled([
+          sendEmail(PAULINHA, mail.subject, mail.html, true),
+          notificarCasa(ch, fmtBR(d), faltam),
+        ]);
+        if (email.status === 'rejected') throw email.reason;
         await R.appendRental(ssId, 'Alertas', R.buildRow(R.TABS.Alertas, [
           { key: 'Tipo', val: ch.tipo },
           { key: 'Endereço', val: ch.casa.addr },

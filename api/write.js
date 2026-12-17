@@ -2,6 +2,7 @@ const { verifyToken, getCookieValue, readBody } = require('./_auth');
 const A = require('./_actions');
 const CRM = require('./_crm');
 const CURSO = require('./_curso');
+const PUSH = require('./_push');
 const { getOrCreateFolder, uploadFile } = require('./_drive');
 
 const HANDLERS = {
@@ -57,6 +58,12 @@ const HANDLERS = {
   // Curso Schluter — lista de interessados (formulário público em /curso-schluter)
   getCursoLink: CURSO.getCursoLink,
   deleteCursoInscrito: CURSO.deleteCursoInscrito,
+  // Notificações no celular — sino dos apps de Obras e de Aluguéis (mesmo login)
+  pushInfo: PUSH.pushInfo,
+  pushSalvar: PUSH.pushSalvar,
+  pushRemover: PUSH.pushRemover,
+  pushTeste: PUSH.pushTeste,
+  pushTrocar: PUSH.pushTrocar,
   getOrCreateFolder,
   uploadFile,
 };

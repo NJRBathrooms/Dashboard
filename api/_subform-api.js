@@ -72,7 +72,7 @@ async function subFormSubmit(b) {
     return { error: 'Insurance expiration date is not a valid date' };
   }
   const A = require('./_actions'); // require tardio evita ciclo _actions ↔ _subform*
-  return A.addSubProfile({
+  const r = await A.addSubProfile({
     ownerName: String(b.ownerName).trim(),
     companyName: String(b.companyName).trim(),
     companyAddress: String(b.companyAddress).trim(),
@@ -84,6 +84,25 @@ async function subFormSubmit(b) {
     ein: String(b.ein).trim(),
     w9Url: String(b.w9Url).trim(),
   });
+  if (r && r.ok) await notificarDocs(b);
+  return r;
+}
+
+// Notificação no celular de quem ativou "Subcontratado enviou documentos" no
+// sino do app. Nunca derruba o envio do subcontratado, e nada dela vai na
+// resposta para o formulário público.
+async function notificarDocs(b) {
+  try {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(b.insuranceExpiration).trim());
+    const venc = m ? m[3] + '/' + m[2] + '/' + m[1] : String(b.insuranceExpiration).trim();
+    await require('./_push').notificar('docs-sub', {
+      title: 'Documentos recebidos — ' + String(b.companyName).trim(),
+      body: String(b.ownerName).trim() + ' enviou o seguro (COI) e o W-9 pelo formulário. Seguro vence em ' + venc + '.',
+      tag: 'docs-' + Date.now(),
+    });
+  } catch (e) {
+    console.error('notificação de documentos do subcontratado:', e.message);
+  }
 }
 
 module.exports = { subFormUpload, subFormSubmit };

@@ -490,8 +490,13 @@ async function addLabor(params) {
   // já está gravado e o aviso nunca derruba o lançamento — mas o resultado fica
   // anotado na própria linha, em "Status do Aviso". Antes a falha era engolida
   // sem rastro, e não havia como saber se o e-mail tinha saído (Edelson, 26/10).
+  // A notificação no celular sai junto com o e-mail; "Status do Aviso" continua
+  // sendo só o do e-mail (o resultado da notificação fica na aba "Notificações").
   if (params.materialNeeded && String(params.materialNeeded).trim()) {
-    const status = await avisarMaterial({ emp, addr: params.addr, material: params.materialNeeded });
+    const [status] = await Promise.all([
+      avisarMaterial({ emp, addr: params.addr, material: params.materialNeeded }),
+      notificarMaterial({ emp, addr: params.addr, material: params.materialNeeded }),
+    ]);
     if (linha) {
       try {
         await ensureColumn(sh, COL_STATUS_AVISO);
@@ -506,6 +511,24 @@ async function addLabor(params) {
 // Nome escolhido para não casar com as buscas por trecho usadas no lançamento
 // ("material", "foto", "observa", "horas trab").
 const COL_STATUS_AVISO = 'Status do Aviso';
+
+// Notificação no celular de quem ativou "Pedido de material" no sino do app.
+// Nunca lança (api/_push.js) — o lançamento do funcionário não pode cair por ela.
+async function notificarMaterial({ emp, addr, material }) {
+  try {
+    const nome = String(emp || '').trim().split(/\s+/)[0] || 'Funcionário';
+    const end = String(addr || '').split(',')[0].trim();
+    const itens = String(material || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean).join(', ');
+    return await require('./_push').notificar('material', {
+      title: 'Material para amanhã' + (end ? ' — ' + end : ''),
+      body: nome + ' pediu: ' + itens,
+      tag: 'material-' + Date.now(),
+    });
+  } catch (e) {
+    console.error('notificação de material:', e.message);
+    return null;
+  }
+}
 
 // Assunto único por pedido. O Mail do iPhone agrupa assuntos iguais numa
 // conversa só; com o assunto fixo de antes, o aviso novo ia parar no fim de uma

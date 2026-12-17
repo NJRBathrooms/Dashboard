@@ -559,6 +559,7 @@ tbody tr:hover td { background:#fafbfe; }
           <div class="spinner" style="width:12px;height:12px;border-width:2px"></div> <span class="badge-label">Carregando...</span>
         </div>
         <button class="refresh-btn" id="refreshBtn" onclick="refreshData()" title="Reler a planilha agora"><i class="fas fa-rotate-right"></i><span class="rf-label">Atualizar</span></button>
+        <button class="refresh-btn" id="notifBtn" onclick="abrirNotificacoes()" title="Notificações no celular"><i class="fas fa-bell"></i><span class="rf-label">Notificações</span></button>
         <button class="logout-btn" onclick="doLogout()"><i class="fas fa-sign-out-alt" style="margin-right:6px"></i>Sair</button>
       </div>
     </div>
@@ -1301,6 +1302,7 @@ async function doLogin() {
     document.getElementById('loginScreen').style.display = 'none';
     document.getElementById('mainApp').style.display = 'block';
     loadData();
+    abrirAbaPedida();
   } catch(e) {
     document.getElementById('loginErrMsg').textContent = 'Erro de rede: ' + e.message;
     errEl.style.display = 'block';
@@ -6289,6 +6291,40 @@ async function gerarRelContabil() {
   } finally {
     btn.disabled = false;
   }
+}
+
+// ── NOTIFICAÇÕES NO CELULAR (sino do cabeçalho) ───────────
+// O módulo (assets/notificacoes.js) só baixa quando o sino é tocado. O servidor
+// guarda os aparelhos na aba "Notificações" (api/_push.js); /sw.js mostra.
+const PUSH_VERSAO = '20261217';
+async function abrirNotificacoes() {
+  try {
+    if (!window.NJRPush) await carregarScript('/assets/notificacoes.js?v=' + PUSH_VERSAO);
+    window.NJRPush.abrir({ app: 'obras' });
+  } catch (e) {
+    showToast('Não foi possível abrir as notificações: ' + escH(e.message || String(e)), true);
+  }
+}
+// Tocar numa notificação abre o app com ?aba=N. Como a senha é sempre pedida,
+// a aba abre logo depois do login; com o app já aberto, o /sw.js manda a aba.
+let ABA_PEDIDA = 0;
+try { const n = parseInt(new URLSearchParams(window.location.search).get('aba'), 10); if (n >= 1 && n <= 10) ABA_PEDIDA = n; } catch (_) {}
+function abrirAbaPedida() {
+  const n = ABA_PEDIDA;
+  if (!n) return;
+  ABA_PEDIDA = 0;
+  try { history.replaceState(null, '', window.location.pathname); } catch (_) {}
+  showTab(n);
+}
+if (navigator.serviceWorker && navigator.serviceWorker.addEventListener) {
+  navigator.serviceWorker.addEventListener('message', e => {
+    const d = e.data || {};
+    if (d.tipo !== 'njr-abrir-aba' || !(d.aba >= 1 && d.aba <= 10)) return;
+    ABA_PEDIDA = d.aba;
+    if (document.getElementById('mainApp').style.display === 'block') abrirAbaPedida();
+  });
+  // aparelho com notificações ativas: mantém o /sw.js atualizado a cada abertura
+  if (typeof Notification !== 'undefined' && Notification.permission === 'granted') navigator.serviceWorker.register('/sw.js').catch(() => {});
 }
 
 // Password is always required — no auto-login from session cookie.

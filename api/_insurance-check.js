@@ -68,6 +68,21 @@ function tableHTML(rows, color, title) {
   </table>`;
 }
 
+// Notificação no celular de quem ativou "Seguro de subcontratado" no sino do app.
+async function notificarSeguroSub(vencidos, vencendo) {
+  const dias = n => (n === 0 ? 'vence hoje' : n === 1 ? 'vence amanhã' : 'vence em ' + n + ' dias');
+  const linhas = [];
+  if (vencidos.length) linhas.push('Vencido: ' + vencidos.map(i => i.company + ' (há ' + (-i.days) + (i.days === -1 ? ' dia' : ' dias') + ')').join(', '));
+  if (vencendo.length) linhas.push('Vencendo: ' + vencendo.map(i => i.company + ' (' + dias(i.days) + ')').join(', '));
+  linhas.push('Peça o certificado (COI) atualizado.');
+  const total = vencidos.length + vencendo.length;
+  return require('./_push').notificar('seguro-sub', {
+    title: total === 1 ? (vencidos.length ? 'Seguro de subcontratado vencido' : 'Seguro de subcontratado vencendo')
+      : 'Seguro de ' + total + ' subcontratados: atenção',
+    body: linhas.join('\n'),
+  });
+}
+
 async function runInsuranceCheck() {
   const data = await G.readAll();
   const latest = latestPerCompany(data.subProfiles || []);
@@ -103,11 +118,17 @@ async function runInsuranceCheck() {
   ${expiring.length ? tableHTML(expiring.map(x => x.item), '#b45309', 'VENCEM EM ATÉ 30 DIAS') : ''}
   <p style="color:#8f9bab;font-size:12px;margin-top:18px">— NJR Bathrooms · Insurance &amp; W9</p>
 </div>`;
-  await G.sendEmail(
-    NILMAR,
-    'Seguro de subcontratados: ' + expired.length + ' vencido(s), ' + expiring.length + ' vencendo em 30 dias',
-    html, true
-  );
+  // Notificação no celular junto com o e-mail (nunca lança). As marcas abaixo só
+  // são gravadas se o e-mail sair; se ele falhar, amanhã os dois saem de novo.
+  const [email] = await Promise.allSettled([
+    G.sendEmail(
+      NILMAR,
+      'Seguro de subcontratados: ' + expired.length + ' vencido(s), ' + expiring.length + ' vencendo em 30 dias',
+      html, true
+    ),
+    notificarSeguroSub(expired.map(x => x.item), expiring.map(x => x.item)),
+  ]);
+  if (email.status === 'rejected') throw email.reason;
 
   // Flags só depois do envio. Linha vencida também recebe Alerted30 — um
   // alerta atrasado de "30 dias" nunca deve disparar depois do de vencido.

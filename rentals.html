@@ -37,6 +37,8 @@ body { margin:0; font-family:'Segoe UI',system-ui,sans-serif; background:#eef2f6
 .brand-name { color:#fff; font-size:19px; font-weight:800; line-height:1.1; }
 .brand-sub { color:rgba(255,255,255,.55); font-size:12px; }
 .logout-btn { margin-left:auto; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.2); color:#fff; border-radius:9px; padding:8px 14px; font-size:13px; font-weight:600; cursor:pointer; flex-shrink:0; }
+.notif-btn { margin-left:auto; }
+.notif-btn + .logout-btn { margin-left:8px; }
 .tab-nav { display:flex; gap:2px; background:#fff; padding:0 12px; overflow-x:auto; position:relative; scroll-behavior:smooth; -webkit-overflow-scrolling:touch; box-shadow:0 2px 8px rgba(0,0,0,.05); }
 .tab-nav.no-smooth-scroll { scroll-behavior:auto; }
 .tab-nav::-webkit-scrollbar { display:none; }
@@ -265,6 +267,7 @@ tbody td { padding:11px 14px; border-bottom:1px solid #f4f7fb; font-size:13px; }
       <div class="brand-name">NJR Casas de Aluguel</div>
       <div class="brand-sub" id="hdrSub">Carregando…</div>
     </div>
+    <button class="logout-btn notif-btn" id="notifBtn" onclick="abrirNotificacoes()" title="Notificações no celular" aria-label="Notificações no celular"><i class="fas fa-bell"></i></button>
     <button class="logout-btn" onclick="doLogout()"><i class="fas fa-sign-out-alt"></i> Sair</button>
   </div>
   <div class="tab-nav" id="tabNav">
@@ -331,6 +334,7 @@ async function doLogin(){
     document.getElementById('loginScreen').style.display='none';
     document.getElementById('mainApp').style.display='block';
     loadData();
+    abrirAbaPedida();
   }catch(e){ err.textContent='Erro de rede: '+e.message; err.style.display='block'; }
   finally{ btn.disabled=false; btn.innerHTML='<i class="fas fa-shield-halved" style="margin-right:8px"></i>Entrar'; }
 }
@@ -1395,6 +1399,38 @@ function finRowActions(i,eAddr,comp){
   if(i.src==='man') return '<button class="mini-btn sec" title="Editar" onclick="editMan('+i.row+')"><i class="fas fa-pen"></i></button> <button class="mini-btn danger" title="Excluir" onclick="delMan('+i.row+')"><i class="fas fa-trash"></i></button>';
   if(i.src==='mortgage') return '<button class="mini-btn sec" title="Editar mortgage no cadastro da casa" onclick="editCasa(\''+eAddr+'\')"><i class="fas fa-pen"></i></button> <span title="Custo fixo do cadastro — não é excluível aqui" style="color:#9aabbd;font-size:12px;padding:0 4px"><i class="fas fa-lock"></i></span>';
   return '';
+}
+
+// ══ NOTIFICAÇÕES NO CELULAR (sino do cabeçalho) ══
+// O módulo (assets/notificacoes.js) só baixa quando o sino é tocado. O servidor
+// guarda os aparelhos na aba "Notificações" da planilha principal (api/_push.js).
+const PUSH_VERSAO='20261217';
+function carregarScriptPush(src){
+  return new Promise((ok,erro)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok;
+    s.onerror=()=>erro(new Error('não consegui baixar '+src.split('?')[0]+' (verifique a internet)')); document.head.appendChild(s); });
+}
+async function abrirNotificacoes(){
+  try{
+    if(!window.NJRPush) await carregarScriptPush('/assets/notificacoes.js?v='+PUSH_VERSAO);
+    window.NJRPush.abrir({app:'aluguel'});
+  }catch(e){ showToast('Não foi possível abrir as notificações: '+esc(e.message||String(e)),true); }
+}
+// Tocar numa notificação abre /rentals?aba=N: a aba abre logo depois do login
+// (a senha é sempre pedida); com o app já aberto, o /sw.js manda a aba.
+let ABA_PEDIDA=0;
+try{ const n=parseInt(new URLSearchParams(window.location.search).get('aba'),10); if(n>=1&&n<=5) ABA_PEDIDA=n; }catch(_){}
+function abrirAbaPedida(){
+  const n=ABA_PEDIDA; if(!n) return; ABA_PEDIDA=0;
+  try{ history.replaceState(null,'',window.location.pathname); }catch(_){}
+  showTab(n);
+}
+if(navigator.serviceWorker&&navigator.serviceWorker.addEventListener){
+  navigator.serviceWorker.addEventListener('message',e=>{
+    const d=e.data||{}; if(d.tipo!=='njr-abrir-aba'||!(d.aba>=1&&d.aba<=5)) return;
+    ABA_PEDIDA=d.aba; if(document.getElementById('mainApp').style.display==='block') abrirAbaPedida();
+  });
+  // aparelho com notificações ativas: mantém o /sw.js atualizado a cada abertura
+  if(typeof Notification!=='undefined'&&Notification.permission==='granted') navigator.serviceWorker.register('/sw.js').catch(()=>{});
 }
 
 // Password sempre exigida — sem auto-login.
