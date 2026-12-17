@@ -16,6 +16,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
 <script src="/assets/layout-celular.js" defer></script>
+<script src="/assets/convite-notificacoes.js" defer></script>
 <style>
 :root { --navy:#0d2137; --navy2:#1a3a5c; --orange:#e8820c; --orng2:#f59c2a; --bg:#f0f4f8; }
 * { box-sizing:border-box; }
@@ -1340,6 +1341,7 @@ async function doLogin() {
     document.getElementById('mainApp').style.display = 'block';
     loadData();
     abrirAbaPedida();
+    convidarNotificacoes();
   } catch(e) {
     document.getElementById('loginErrMsg').textContent = 'Erro de rede: ' + e.message;
     errEl.style.display = 'block';
@@ -6349,6 +6351,14 @@ async function abrirNotificacoes() {
   } catch (e) {
     showToast('Não foi possível abrir as notificações: ' + escH(e.message || String(e)), true);
   }
+}
+// Convite depois da senha (assets/convite-notificacoes.js): só no celular e só
+// enquanto o aparelho não respondeu. "Ativar" abre o sino, que pede a permissão.
+function convidarNotificacoes() {
+  setTimeout(() => {
+    if (window.NJRConvite && document.getElementById('mainApp').style.display === 'block')
+      window.NJRConvite.mostrar({ app: 'obras', abrir: abrirNotificacoes });
+  }, 1800);
 }
 // Tocar numa notificação abre o app com ?aba=N. Como a senha é sempre pedida,
 // a aba abre logo depois do login; com o app já aberto, o /sw.js manda a aba.

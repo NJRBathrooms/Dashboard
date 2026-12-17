@@ -677,6 +677,57 @@ teste('sino ligado no app de Obras e no de Aluguéis; ações no servidor', asyn
   assert.ok(fs.readdirSync(API).filter(f => f.endsWith('.js') && !f.startsWith('_')).length <= 12, 'passou de 12 funções na Vercel');
 });
 
+// ── convite depois da senha (assets/convite-notificacoes.js) ──
+function carregarConvite(nav, win = {}) {
+  const ctx = { window: win, navigator: nav, document: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'assets', 'convite-notificacoes.js'), 'utf8'), ctx);
+  return win.NJRConvite;
+}
+teste('convite: só no celular, só quem ainda não respondeu, e respeita o "Agora não"', async () => {
+  const { decidir } = carregarConvite({ userAgent: '' })._t;
+  const agora = Date.parse('2026-12-17T12:00:00Z');
+  const cel = { celular: true, ios: false, instalado: false, suporta: true };
+  const iph = { celular: true, ios: true, instalado: true, suporta: true };
+  assert.strictEqual(decidir({ ...cel, celular: false }, 'default', 0, agora), null, 'computador não recebe convite');
+  assert.strictEqual(decidir(cel, 'default', 0, agora), 'ativar', 'Android ainda sem resposta');
+  assert.strictEqual(decidir(iph, 'default', 0, agora), 'ativar', 'iPhone com o app instalado');
+  assert.strictEqual(decidir({ ...iph, instalado: false, suporta: false }, '', 0, agora), 'instalar', 'iPhone no Safari: mostra como instalar');
+  assert.strictEqual(decidir(cel, 'granted', 0, agora), null, 'já ativou (ou desativou no sino)');
+  assert.strictEqual(decidir(cel, 'denied', 0, agora), null, 'bloqueou: o convite não insiste');
+  assert.strictEqual(decidir({ ...cel, suporta: false }, '', 0, agora), null, 'navegador sem notificação');
+  assert.strictEqual(decidir(cel, 'default', agora + 1000, agora), null, 'adiado ainda vale');
+  assert.strictEqual(decidir({ ...iph, instalado: false }, '', agora + 1000, agora), null, 'adiado vale também no Safari');
+  assert.strictEqual(decidir(cel, 'default', agora - 1000, agora), 'ativar', 'adiamento venceu');
+});
+teste('convite: "Agora não" adia 30 dias e "Ativar" 3, por app, sem quebrar em modo privado', async () => {
+  const t = carregarConvite({ userAgent: '' })._t;
+  const mem = {}, ls = { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); } };
+  const agora = 1000;
+  t.adiar('obras', t.ADIA_AGORA_NAO, ls, agora);
+  t.adiar('aluguel', t.ADIA_ATIVAR, ls, agora);
+  assert.strictEqual(t.lerAdiado('obras', ls), agora + 30 * 86400000);
+  assert.strictEqual(t.lerAdiado('aluguel', ls), agora + 3 * 86400000);
+  const quebrado = { getItem() { throw new Error('privado'); }, setItem() { throw new Error('privado'); } };
+  assert.strictEqual(t.lerAdiado('obras', quebrado), 0);
+  t.adiar('obras', 1, quebrado, agora); // não pode lançar
+  const amb = carregarConvite({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X)', standalone: false, platform: 'iPhone' })._t.ambiente();
+  assert.deepStrictEqual([amb.celular, amb.ios, amb.instalado, amb.suporta], [true, true, false, false]);
+  const pc = carregarConvite({ userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', platform: 'Win32' })._t.ambiente();
+  assert.strictEqual(pc.celular, false);
+});
+teste('convite: nunca pede a permissão sozinho; ligado depois da senha nos 2 apps', async () => {
+  const src = fs.readFileSync(path.join(ROOT, 'assets', 'convite-notificacoes.js'), 'utf8');
+  assert.ok(!/requestPermission|pushManager|serviceWorker\.register/.test(src), 'o convite só abre o sino — quem pede é o "Salvar e ativar"');
+  for (const [f, app] of [['index.html', 'obras'], ['rentals.html', 'aluguel']]) {
+    const html = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    assert.ok(html.includes('<script src="/assets/convite-notificacoes.js" defer></script>'), f + ': script do convite');
+    assert.ok(/abrirAbaPedida\(\);\s*convidarNotificacoes\(\);/.test(html), f + ': convite depois do login');
+    const fn = html.slice(html.indexOf('function convidarNotificacoes'), html.indexOf('function convidarNotificacoes') + 400);
+    assert.ok(fn.replace(/\s/g, '').includes("NJRConvite.mostrar({app:'" + app + "',abrir:abrirNotificacoes})"), f + ': app/sino errados');
+  }
+  assert.ok(!fs.readFileSync(path.join(ROOT, 'employees.html'), 'utf8').includes('convite-notificacoes'), 'app dos funcionários não tem sino');
+});
+
 // ── execução ──
 (async () => {
   for (const [nome, fn] of fila) {
