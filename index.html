@@ -15,6 +15,7 @@
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+<script src="/assets/layout-celular.js" defer></script>
 <style>
 :root { --navy:#0d2137; --navy2:#1a3a5c; --orange:#e8820c; --orng2:#f59c2a; --bg:#f0f4f8; }
 * { box-sizing:border-box; }
@@ -55,12 +56,6 @@ html { overflow-x:hidden; }
 .refresh-btn:disabled { opacity:.6; cursor:default; }
 .refresh-btn.spinning i { animation:spin .75s linear infinite; }
 @media (max-width:560px) { .refresh-btn .rf-label { display:none; } .refresh-btn { padding:6px 10px; } }
-
-@media (max-width:480px) {
-  .app-header { padding:34px 16px 14px; gap:14px; }
-  .brand-icon { width:76px; height:76px; border-radius:16px; }
-  .brand-name { font-size:27px; }
-}
 
 /* TABS */
 .tab-nav { background:#fff; border-bottom:1px solid #e4ecf4; padding:0 28px; display:flex; gap:4px; overflow-x:auto; position:relative; scroll-behavior:smooth; }
@@ -530,6 +525,48 @@ tbody tr:hover td { background:#fafbfe; }
   #invoiceOverlay { position:absolute; inset:0; background:#fff; display:block !important; }
   .invoice-actions { display:none !important; }
   .invoice-scroll { overflow:visible !important; padding:0 !important; }
+}
+
+/* ── layout-celular (junto com assets/layout-celular.js) ───────────────
+   Login com o teclado aberto: a tela ocupa só a área visível; abaixo de
+   600px de altura fica compacta (logo pequeno no alto, cartão logo acima do
+   teclado). O box-shadow branco cobre a faixa cinza que o iPhone mostrava
+   embaixo ao rolar a página para o teclado. */
+#loginScreen { box-shadow:0 0 0 100vmax #fff; }
+#loginScreen.kb { background-image:none; padding-top:calc(env(safe-area-inset-top) + 10px); padding-bottom:12px; }
+#loginScreen.kb::before { content:''; flex:0 1 70px; min-height:0; width:100%; margin-bottom:auto; background:url('/login-bg.png') center/auto 348% no-repeat; }
+#loginScreen.kb .login-box { padding:22px 22px 20px; }
+#loginScreen.kb .login-box p.sub { margin-bottom:14px; }
+#loginScreen.kb .login-credit { display:none; }
+/* Tabelas largas e barra de abas: a borda some em degradê quando há mais
+   conteúdo para arrastar (antes a última coluna parecia cortada). */
+.rolar-dir { -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent); mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent); }
+.rolar-esq { -webkit-mask-image:linear-gradient(to left,#000 calc(100% - 40px),transparent); mask-image:linear-gradient(to left,#000 calc(100% - 40px),transparent); }
+.rolar-dir.rolar-esq { -webkit-mask-image:linear-gradient(to right,transparent,#000 40px,#000 calc(100% - 40px),transparent); mask-image:linear-gradient(to right,transparent,#000 40px,#000 calc(100% - 40px),transparent); }
+/* Botões do cabeçalho (Atualizar, sino, Sair) com o mesmo visual. */
+.app-header .refresh-btn { background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.18); border-radius:8px; padding:6px 14px; font-weight:600; }
+.app-header .refresh-btn:hover:not(:disabled) { background:rgba(255,255,255,.2); }
+@media (max-width:560px) {
+  /* Cabeçalho: logo menor e os botões numa linha própria, para o selo
+     "Att" não invadir o logo. */
+  .app-header { display:grid; grid-template-columns:auto minmax(0,1fr); column-gap:12px; row-gap:10px; align-items:center; padding:calc(env(safe-area-inset-top) + 10px) 14px 12px; }
+  .brand-body { display:contents; }
+  .brand-icon { grid-column:1; grid-row:1 / span 2; width:52px; height:52px; border-radius:13px; padding:5px; }
+  .brand-name { grid-column:2; grid-row:1; align-self:end; font-size:21px; line-height:1.15; }
+  .brand-sub { grid-column:2; grid-row:2; align-self:start; margin-top:0; font-size:12.5px; }
+  .brand-footer { grid-column:1 / -1; grid-row:3; margin-top:0; justify-content:flex-end; }
+  .update-badge { margin-right:auto; }
+  .app-header .refresh-btn { padding:6px 11px; }
+  .tab-nav { padding:0 10px; }
+  .tab-btn { padding:15px 13px; }
+  /* Tabelas: menos respiro lateral cabe mais coluna na tela. */
+  thead th { padding:10px 12px; letter-spacing:.4px; }
+  tbody td { padding:12px; font-size:13px; }
+  /* "Nenhum ... neste mês" ficava centralizado na tabela larga e cortado. */
+  .table-responsive td[colspan][style*="text-align:center"] { text-align:left !important; }
+  .week-bar { padding:14px 12px; gap:10px; }
+  .wk-display { min-width:0; flex:1 1 auto; }
+  .wk-range { font-size:16px; }
 }
 </style>
 </head>
@@ -1412,7 +1449,7 @@ function rateCellHTML(f){
   const vig=currentRate(f.nome);
   if(hist.length) {
     const ult=hist[hist.length-1];
-    return '<strong>$'+vig+'/h</strong> <small style="color:#7b8ea4">desde '+fmtDay(ult.desde)+'</small>';
+    return '<strong>$'+vig+'/h</strong><small style="display:block;color:#7b8ea4;white-space:nowrap">desde '+fmtDay(ult.desde)+'</small>';
   }
   if(f.rate>0) return '<strong>$'+f.rate+'/h</strong>';
   return '$'+vig+'/h <small style="color:#b45309;font-weight:700" title="Sem rate na planilha — usando o valor padrão do sistema.">(padrão)</small>';
@@ -2347,9 +2384,9 @@ function renderObrasDrywall() {
 
   el.innerHTML = `
     <div style="display:flex;align-items:center;gap:10px;background:var(--navy);border-radius:14px;padding:10px 12px;margin-bottom:16px">
-      <button class="orc-edit-btn" style="font-size:18px;padding:6px 12px" onclick="dwMesNav(-1)" aria-label="Mês anterior">&lsaquo;</button>
+      <button class="orc-edit-btn" style="font-size:18px;padding:6px 12px;color:#fff;opacity:1;margin-left:0" onclick="dwMesNav(-1)" aria-label="Mês anterior">&lsaquo;</button>
       <div style="flex:1;text-align:center;color:#fff;font-size:15px;font-weight:700;letter-spacing:2px;text-transform:uppercase">${DW_MESES[+mm-1]} <b style="color:var(--orange)">${yy}</b></div>
-      <button class="orc-edit-btn" style="font-size:18px;padding:6px 12px" onclick="dwMesNav(1)" aria-label="Próximo mês">&rsaquo;</button>
+      <button class="orc-edit-btn" style="font-size:18px;padding:6px 12px;color:#fff;opacity:1;margin-left:0" onclick="dwMesNav(1)" aria-label="Próximo mês">&rsaquo;</button>
     </div>
     <div class="row g-3 mb-4">
       <div class="col-6 col-xl-3"><div class="metric-card c-mat"><div class="m-label">Receita</div><div class="m-value">${$$(t.receita)}</div><div class="m-sub">${servicos.length} serviço${servicos.length===1?'':'s'}</div></div></div>
@@ -2439,9 +2476,9 @@ function renderDrywall() {
       <div class="table-head"><i class="fas fa-user-group me-2" style="color:var(--orange)"></i>Clientes de drywall</div>
       <div style="padding:16px 16px 0">
         <div style="display:flex;align-items:center;gap:10px;background:var(--navy);border-radius:14px;padding:10px 12px">
-          <button class="orc-edit-btn" style="font-size:18px;padding:6px 12px" onclick="dwCliMesNav(-1)" aria-label="Mês anterior">&lsaquo;</button>
+          <button class="orc-edit-btn" style="font-size:18px;padding:6px 12px;color:#fff;opacity:1;margin-left:0" onclick="dwCliMesNav(-1)" aria-label="Mês anterior">&lsaquo;</button>
           <div style="flex:1;text-align:center;color:#fff;font-size:15px;font-weight:700;letter-spacing:2px;text-transform:uppercase">${DW_MESES[+cm - 1]} <b style="color:var(--orange)">${cy}</b></div>
-          <button class="orc-edit-btn" style="font-size:18px;padding:6px 12px" onclick="dwCliMesNav(1)" aria-label="Próximo mês">&rsaquo;</button>
+          <button class="orc-edit-btn" style="font-size:18px;padding:6px 12px;color:#fff;opacity:1;margin-left:0" onclick="dwCliMesNav(1)" aria-label="Próximo mês">&rsaquo;</button>
         </div>
       </div>
       <div class="table-responsive"><table>
@@ -4159,7 +4196,7 @@ function renderObraCharts(addr, ids, refs) {
     options:{ cutout:'62%',
       plugins:{ legend:{position:'bottom',labels:{padding:14,font:{size:11},boxWidth:12}},
         tooltip:{callbacks:{label:c=>` ${c.label}: ${$$(c.raw)}`}},
-        datalabels:{color:'#fff',font:{weight:'bold',size:11},formatter:v=>(!total||v/total<0.04)?'':$$(v)} },
+        datalabels:{color:'#fff',font:{weight:'bold',size:11},formatter:(v,ctx)=>(!total||v/total<0.04)?'':rotuloGraf(v,ctx)} },
       animation:{duration:700} }
   });
 
@@ -4192,7 +4229,7 @@ function renderObraCharts(addr, ids, refs) {
               }
             }},
             tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${$$(c.raw)}`}},
-            datalabels:{color:'#fff',font:{weight:'bold',size:12},formatter:v=>v>0?$$(v):''} },
+            datalabels:{color:'#fff',font:{weight:'bold',size:12},formatter:(v,ctx)=>v>0?rotuloGraf(v,ctx):''} },
           animation:{duration:700} }
       });
     }
@@ -4215,7 +4252,7 @@ function renderObraCharts(addr, ids, refs) {
         legend:{display:false},
         tooltip:{callbacks:{label:c=>` ${emps[c.dataIndex][0]}: ${$$(c.raw)}`}},
         datalabels:{color:'#fff',anchor:'center',align:'center',font:{weight:'bold',size:11},
-          formatter:v=>v>0?$$(v):''} },
+          formatter:(v,ctx)=>v>0?rotuloGraf(v,ctx):''} },
         scales:{ y:{display:false}, x:{grid:{display:false},ticks:{font:{size:11}}} },
         animation:{duration:700} }
     });
@@ -5363,7 +5400,15 @@ function openCrmObraMenu(addr) {
 }
 
 // ── HELPERS ────────────────────────────────────────────────
-function $$(n) { return '$'+(+n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function $$(n) { const v=Math.round((+n||0)*100)/100; return (v<0?'-$':'$')+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+// Rótulo de gráfico: em tela estreita o valor inteiro ("$1,066.00") não cabe
+// na fatia da rosca nem na barra, então vira "$1.1k".
+function rotuloGraf(v,ctx){
+  if (!(ctx&&ctx.chart&&ctx.chart.width<420)) return $$(v);
+  const n=Math.round(+v||0), a=Math.abs(n);
+  const t=a>=1000?(a/1000).toFixed(a>=10000?0:1).replace(/\.0$/,'')+'k':String(a);
+  return (n<0?'-$':'$')+t;
+}
 function fhm(h) { const hr=Math.floor(h||0),mn=Math.round(((h||0)-hr)*60); return `${hr}h ${String(mn).padStart(2,'0')}m`; }
 function ft(v) { if(!v)return'—'; const p=String(v).split(':'); return p.length>=2?`${p[0]}:${p[1]}`:String(v); }
 function fmtDt(v) {
