@@ -96,7 +96,8 @@ for (const [titulo, script] of [
   ['e-mail — formato (remetente, texto + HTML, linhas)', 'test-email-mime.js'],
   ['obra — extras do cliente (combinado, serviço e material extra)', 'test-extras.js'],
   ['relatório contábil — planilha do contador (botão em Controle de Obras)', 'test-relatorio-contabil.js'],
-  ['notificações no celular — sino, envio e os 5 avisos', 'test-push.js'],
+  ['notificações no celular — sino, envio e os 6 avisos', 'test-push.js'],
+  ['entrada de inquilino — kit, correções, e-mail e entrada automática (servidor)', 'test-entradas-api.js'],
 ]) {
   secao(titulo);
   const r = spawnSync(process.execPath, [path.join(__dirname, script)], { encoding: 'utf8' });

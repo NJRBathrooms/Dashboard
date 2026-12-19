@@ -3,7 +3,7 @@
   "functions": {
     "api/write.js": { "maxDuration": 60 },
     "api/emp-write.js": { "maxDuration": 60 },
-    "api/rentals-write.js": { "maxDuration": 60 },
+    "api/rentals-write.js": { "maxDuration": 60, "includeFiles": "api/_modelos/**" },
     "api/rentals-cron.js": { "maxDuration": 60 }
   },
   "rewrites": [

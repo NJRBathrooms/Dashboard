@@ -41,6 +41,7 @@ const AVISOS = [
   { id: 'seguro-sub',  grupo: 'Obras',    nome: 'Seguro de subcontratado vencendo ou vencido', url: '/?aba=6' },
   { id: 'contrato',    grupo: 'Aluguéis', nome: 'Contrato de aluguel a vencer',              url: '/rentals?aba=2' },
   { id: 'seguro-casa', grupo: 'Aluguéis', nome: 'Seguro residencial a vencer',               url: '/rentals?aba=2' },
+  { id: 'entrada',     grupo: 'Aluguéis', nome: 'Entrada de inquilino (prazos e mudança)',   url: '/rentals?aba=2&sub=entradas' },
 ];
 const avisoDe = id => AVISOS.find(a => a.id === id) || null;
 

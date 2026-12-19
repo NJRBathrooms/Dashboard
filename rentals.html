@@ -16,6 +16,7 @@
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
 <script src="/assets/layout-celular.js" defer></script>
 <script src="/assets/convite-notificacoes.js" defer></script>
+<script src="/assets/kit-entrada.js" defer></script>
 <style>
 :root { --navy:#0d2137; --navy2:#12385c; --orange:#e8820c; --orng2:#cf7207; }
 * { box-sizing:border-box; }
@@ -106,6 +107,35 @@ tbody td { padding:11px 14px; border-bottom:1px solid #f4f7fb; font-size:13px; }
 .njr-toast i { color:#2ecc71; } .njr-toast.err i { color:#e74c3c; }
 .spinner { width:16px; height:16px; border:2px solid rgba(255,255,255,.3); border-top-color:#fff; border-radius:50%; animation:spin .7s linear infinite; display:inline-block; }
 @keyframes spin { to { transform:rotate(360deg); } }
+
+/* ═══════════ ENTRADAS (kit de entrada de inquilino, POP-ALU-03) ═══════════ */
+@media(max-width:640px){ .ent-sub{ display:none; } }
+.ent-card .ent-top{ display:flex; justify-content:space-between; gap:10px; align-items:flex-start; flex-wrap:wrap; }
+.ent-casa{ font-size:12px; font-weight:700; color:#7b8ea4; display:flex; gap:6px; align-items:center; }
+.ent-nome{ font-size:16px; font-weight:800; color:var(--navy); margin-top:2px; }
+.ent-meta{ font-size:12.5px; color:#5c6b7a; margin:8px 0 12px; line-height:1.65; }
+.ent-acoes{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+.ent-falta{ background:#fff8ec; border:1px solid #f6dfb5; color:#8f5d10; border-radius:10px; padding:10px 12px; font-size:12.5px; margin-bottom:12px; line-height:1.5; }
+.ent-falta.ok{ background:rgba(39,174,96,.08); border-color:rgba(39,174,96,.25); color:#1e8449; }
+.ck-list{ border-top:1px solid #eef3f8; }
+.ck-item{ display:flex; gap:10px; align-items:flex-start; padding:9px 4px; border-bottom:1px solid #f4f7fb; cursor:pointer; }
+.ck-item:hover{ background:#fafcfe; }
+.ck-box{ flex:0 0 22px; height:22px; border:2px solid #c5d3e0; border-radius:6px; background:#fff; color:#fff; display:flex; align-items:center; justify-content:center; font-size:11px; margin-top:1px; }
+.ck-item.done .ck-box{ background:#27ae60; border-color:#27ae60; }
+.ck-item.late .ck-box{ border-color:#e74c3c; }
+.ck-t{ font-size:13px; color:#1f2d3d; font-weight:600; line-height:1.35; }
+.ck-item.done .ck-t{ color:#7b8ea4; }
+.ck-sub{ font-size:11.5px; color:#7b8ea4; margin-top:2px; }
+.ck-item.late .ck-sub .pz{ color:#e74c3c; font-weight:700; }
+.ent-doc{ display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid #f4f7fb; }
+.en-sec{ font-size:11.5px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:#7b8ea4; margin:18px 0 8px; padding-top:12px; border-top:1px solid #eef3f8; }
+.en-hint{ font-size:11.5px; color:#7b8ea4; margin-top:4px; line-height:1.45; }
+.en-msg{ border-radius:10px; padding:10px 12px; font-size:12.5px; margin:12px 0; display:none; line-height:1.5; }
+.en-msg.err{ display:block; background:rgba(231,76,60,.08); color:#c0392b; }
+.en-msg.warn{ display:block; background:#fff8ec; color:#8f5d10; }
+.en-prog{ font-size:14px; color:#1f2d3d; display:flex; gap:10px; align-items:center; padding:8px 0; }
+.en-prog .spinner{ border-color:rgba(0,0,0,.12); border-top-color:var(--orange); }
+textarea.f-input{ resize:vertical; font-family:inherit; line-height:1.45; }
 
 /* ═══════════ DASHBOARD (redesign) ═══════════ */
 :root{ --paid:#0f9d68; --paid-t:rgba(15,157,104,.12); --paid-d:#0b7a4f;
@@ -313,7 +343,7 @@ input[type=file]::file-selector-button { border:none; background:#eef3f8; color:
   </div>
   <div class="tab-nav" id="tabNav">
     <button class="tab-btn active" id="tab1btn" onclick="showTab(1)"><i class="fas fa-gauge-high"></i> Dashboard</button>
-    <button class="tab-btn" id="tab2btn" onclick="showTab(2)"><i class="fas fa-house-chimney"></i> Cadastros</button>
+    <button class="tab-btn" id="tab2btn" onclick="showTab(2)"><i class="fas fa-house-chimney"></i> Cadastros / Gestão</button>
     <button class="tab-btn" id="tab3btn" onclick="showTab(3)"><i class="fas fa-file-invoice-dollar"></i> Custos</button>
     <button class="tab-btn" id="tab4btn" onclick="showTab(4)"><i class="fas fa-screwdriver-wrench"></i> Manutenção</button>
     <button class="tab-btn" id="tab5btn" onclick="showTab(5)"><i class="fas fa-calculator"></i> Financeiro</button>
@@ -340,7 +370,7 @@ input[type=file]::file-selector-button { border:none; background:#eef3f8; color:
 
 <script>
 // ══ ESTADO ══
-let DB = { casas:[], recebimentos:[], custos:[], manutencao:[], alertas:[] };
+let DB = { casas:[], recebimentos:[], custos:[], manutencao:[], alertas:[], entradas:[] };
 const TIPOS_SERVICO = ['Plumbing','Painting','Drywall','Electrical','General Contracting','Plastering','Others'];
 
 // ══ HELPERS ══
@@ -653,11 +683,14 @@ function hcardHTML(c,s){
     pend:'<span class="pill p-pend">'+esc(s.label||'Pendente')+'</span>', partial:'<span class="pill p-partial">Parcial</span>', vac:'<span class="pill p-vac">Vacância</span>' }[s.key];
   const badges=[]; const ce=expiryBadge(c['Fim do Contrato'],'Contrato'); if(ce)badges.push(ce);
   const se=expiryBadge(c['Vigência do Seguro'],'Seguro'); if(se)badges.push(se);
+  const eb=entBadge(addr); if(eb)badges.push(eb);
   const pend=aguaPendentesAte(addr,dashComp);
   const pagasMes=aguaRepassadas(addr,dashComp).filter(aguaPaga);
   const aluguel=parseAmt(c['Aluguel Mensal']);
   let action;
-  if(s.key==='vac') action='<button class="act-btn vac" onclick="editCasa(\''+eAddr+'\')"><i class="fas fa-user-plus"></i> Definir inquilino</button>';
+  if(s.key==='vac') action=entDaCasa(addr)
+    ?'<button class="act-btn vac" onclick="abrirEntradas()"><i class="fas fa-file-signature"></i> Ver a entrada</button>'
+    :'<button class="act-btn vac" onclick="novaEntrada(\''+eAddr+'\')"><i class="fas fa-user-plus"></i> Novo inquilino</button>';
   else if(s.key==='paid'){ const extra=s.multa>0?' · multa $'+Math.round(s.multa):''; action='<button class="act-btn paid" onclick="openReceb(\''+eAddr+'\')"><i class="fas fa-check-circle"></i> Recebido '+$$(s.total)+extra+' · editar</button>'; }
   else if(s.key==='partial') action='<div id="act-'+slug+'" style="flex:1;display:flex;flex-direction:column;gap:6px;align-items:stretch">'
       +'<div class="hcard-flag"><i class="fas fa-flag"></i> Falta '+$$(s.falta)+' de '+$$(s.expected)+'</div>'
@@ -783,9 +816,10 @@ function renderCad(){
   const hist=DB.historico||[];
   const subnav='<div class="subnav">'
     +'<button class="'+(cadSub==='casas'?'active':'')+'" onclick="setCadSub(\'casas\')"><i class="fas fa-house-chimney"></i> Casas</button>'
+    +'<button class="'+(cadSub==='entradas'?'active':'')+'" onclick="setCadSub(\'entradas\')"><i class="fas fa-file-signature"></i> Entradas'+(entAtivas().length?' <span class="badge2 b-pend" style="font-size:9px">'+entAtivas().length+'</span>':'')+'</button>'
     +'<button class="'+(cadSub==='hist'?'active':'')+'" onclick="setCadSub(\'hist\')"><i class="fas fa-clock-rotate-left"></i> Histórico de inquilinos'+(hist.length?' <span class="badge2 b-info" style="font-size:9px">'+hist.length+'</span>':'')+'</button>'
     +'</div>';
-  document.getElementById('tab2').innerHTML=subnav+(cadSub==='hist'?cadHistHTML():cadCasasHTML());
+  document.getElementById('tab2').innerHTML=subnav+(cadSub==='hist'?cadHistHTML():cadSub==='entradas'?cadEntradasHTML():cadCasasHTML());
 }
 function cadCasasHTML(){
   const casas=casasOrdered(); const n=casas.length;
@@ -798,6 +832,7 @@ function cadCasasHTML(){
     +'<td>'+fmtDate(c['Fim do Contrato'])+'</td>'
     +'<td>'+fmtDate(c['Vigência do Seguro'])+'</td>'
     +'<td style="white-space:nowrap"><button class="mini-btn sec" title="Editar" onclick="editCasa(\''+eAddr+'\')"><i class="fas fa-pen"></i></button>'
+    +' <button class="mini-btn sec" title="Novo inquilino: gera os documentos do kit" onclick="novaEntrada(\''+eAddr+'\')"><i class="fas fa-user-plus"></i></button>'
     +(isOcupada(c)?' <button class="mini-btn" title="Remover inquilino" style="background:#fff3e6;color:#b45309" onclick="removeInquilino(\''+eAddr+'\')"><i class="fas fa-user-minus"></i></button>':'')
     +'</td>'
     +'</tr>'; }).join('');
@@ -819,6 +854,462 @@ function cadHistHTML(){
     +(rows||'<tr><td colspan="6" class="empty">Nenhum inquilino arquivado ainda. Ao remover ou trocar um inquilino, ele aparece aqui.</td></tr>')
     +'</tbody></table></div></div>';
 }
+// ══ ENTRADA DE INQUILINO (POP-ALU-03) — Cadastros / Gestão › Entradas ══
+// Formulário "Novo inquilino" → os 9 documentos do kit são gerados AQUI no navegador
+// (assets/kit-entrada.js + pdf-lib) e sobem em partes para a pasta do inquilino no
+// Drive (api/_entradas.js). Depois: checklist com prazos e anexos; com os passos de
+// antes da entrada feitos, a entrada fica agendada e o cron coloca o inquilino na casa.
+const ENT_PARTE=2621440;   // 2,5 MB por envio: em base64 fica abaixo do limite de 4,5 MB da Vercel
+let _entModelos={}, _entCampos=null, _entPdf={};
+function KEok(){ return typeof window!=='undefined'&&window.KitEntrada; }
+function entJ(v,d){ if(v&&typeof v==='object')return v; try{ const x=JSON.parse(String(v||'')); return x==null?d:x; }catch(_){ return d; } }
+function entReg(o){
+  return { id:String(o['ID']||''), endereco:String(o['Endereço']||''), inquilino:String(o['Inquilino']||''), status:String(o['Status']||'Rascunho'),
+    inicio:String(o['Início']||''), versao:Number(o['Versão do Kit'])||0, dados:entJ(o['Dados'],{}), arquivos:entJ(o['Arquivos'],{}),
+    checklist:entJ(o['Checklist'],{}), envios:entJ(o['Envios'],[]), pasta:entJ(o['Pasta'],{}), entrouEm:String(o['Entrou em']||''), obs:String(o['Observações']||'') };
+}
+function entLista(){ return (DB.entradas||[]).map(entReg).filter(r=>r.id); }
+function entPorId(id){ return entLista().find(r=>r.id===id); }
+// depois da entrada ainda há passos (vistoria, chaves, RH161, banco): a entrada continua na lista até fechar
+function entPosPendente(r){ const K=KEok(); if(!K) return false; return K.CHECK.some(c=>!c.antes&&c.auto!=='entrada'&&!(r.checklist[c.k]||{}).feito); }
+function entAtiva(r){ return r.status!=='Cancelada'&&(r.status!=='Concluída'||entPosPendente(r)); }
+function entAtivas(){ return entLista().filter(entAtiva).sort((a,b)=>String(a.inicio).localeCompare(String(b.inicio))); }
+function entDaCasa(addr){ return entLista().find(r=>norm(r.endereco)===norm(addr)&&r.status!=='Cancelada'&&r.status!=='Concluída'); }
+function entBadge(addr){ const r=entDaCasa(addr); const K=KEok(); if(!r||!K) return ''; return '<span class="badge2 b-info" style="cursor:pointer" onclick="abrirEntradas()"><i class="fas fa-user-plus"></i> Novo inquilino em '+K.fmtBRc(r.inicio)+'</span>'; }
+function abrirEntradas(){ cadSub='entradas'; renderCad(); showTab(2); }
+const ENT_ST={ 'Rascunho':'b-vac', 'Aguardando documentos':'b-pend', 'Entrada agendada':'b-info', 'Concluída':'b-paid', 'Cancelada':'b-vac' };
+function entQuote(s){ return esc(s).replace(/'/g,"\\'"); }
+
+// ── lista ──
+function cadEntradasHTML(){
+  const K=KEok();
+  const topo='<div class="card2"><div class="sec-title"><i class="fas fa-file-signature"></i> Entradas de inquilino <span class="ent-sub" style="font-size:11px;font-weight:600;color:#7b8ea4;margin-left:8px">POP-ALU-03 · documentos, assinaturas e mudança</span>'
+    +'<button class="btn-primary2" style="margin-left:auto;padding:8px 16px" onclick="novaEntrada(null)"><i class="fas fa-user-plus"></i> Novo inquilino</button></div>'
+    +'<div style="font-size:12.5px;color:#5c6b7a;line-height:1.55">O formulário gera os 9 documentos do kit (contrato RH201, adendos, recibo do depósito, vistoria, Rental Application, Welcome Letter e a Ficha de Entrada) e guarda tudo na pasta do inquilino no Drive. Quando os passos de antes da entrada estiverem feitos, o app coloca o inquilino na casa no dia do início.</div></div>';
+  if(!K) return topo+'<div class="card2 empty">Carregando…</div>';
+  const ativas=entAtivas();
+  const outras=entLista().filter(r=>!entAtiva(r)).sort((a,b)=>String(b.inicio).localeCompare(String(a.inicio)));
+  const cards=ativas.length?ativas.map(entCardHTML).join(''):'<div class="card2 empty"><i class="fas fa-file-signature"></i>Nenhuma entrada em andamento. Use “Novo inquilino” para gerar os documentos.</div>';
+  const hist=outras.length?'<div class="card2"><details><summary class="sec-title" style="margin:0;cursor:pointer"><i class="fas fa-box-archive"></i> Concluídas e canceladas ('+outras.length+')</summary>'
+    +'<div class="tbl-wrap" style="margin-top:10px"><table><thead><tr><th>Casa</th><th>Inquilino</th><th>Início</th><th>Situação</th><th>Kit</th><th></th></tr></thead><tbody>'
+    +outras.map(r=>'<tr><td>'+esc(r.endereco)+'</td><td>'+esc(r.inquilino)+'</td><td>'+K.fmtBR(r.inicio)+'</td><td><span class="badge2 '+(ENT_ST[r.status]||'b-vac')+'">'+esc(r.status)+'</span></td><td>'+(r.versao?'v'+r.versao:'—')+'</td>'
+      +'<td style="white-space:nowrap">'+(r.versao?'<button class="mini-btn sec" onclick="entDocsModal(\''+r.id+'\')"><i class="fas fa-folder-open"></i> Documentos</button>':'')+'</td></tr>').join('')
+    +'</tbody></table></div></details></div>':'';
+  return topo+cards+hist;
+}
+function entCardHTML(r){
+  const K=KEok(), d=r.dados||{}, pz=K.prazos(r.inicio), hoje=todayISO();
+  const pend=K.pendentesAntes(r.checklist);
+  const ultimo=(r.envios||[]).slice(-1)[0];
+  const meta=['<b>Entrada (E):</b> '+K.fmtBR(r.inicio)+(d.fim?' · contrato até '+K.fmtBR(d.fim):''),
+    '<b>Aluguel</b> '+$$(d.aluguel)+' · <b>depósito</b> '+$$(d.deposito),
+    r.versao?('<b>Kit v'+r.versao+'</b>'+(ultimo?' · e-mail enviado '+esc(String(ultimo.data).slice(8,10)+'/'+String(ultimo.data).slice(5,7))+' para '+esc(ultimo.para):' · ainda não enviado por e-mail')):'<b>Documentos ainda não gerados</b>'];
+  const B=(ic,txt,fn,cls)=>'<button class="mini-btn '+(cls||'sec')+'" onclick="'+fn+'"><i class="fas '+ic+'"></i> '+txt+'</button>';
+  const acoes=[];
+  if(!r.versao) acoes.push(B('fa-file-circle-plus','Gerar documentos',"entGerarDeNovo('"+r.id+"',this)",'pri'));
+  else {
+    acoes.push(B('fa-file-zipper','Baixar para o inquilino (ZIP)',"entZip('"+r.id+"',this)",'pri'));
+    if(typeof navigator!=='undefined'&&navigator.canShare) acoes.push(B('fa-share-nodes','Compartilhar',"entCompartilhar('"+r.id+"',this)"));
+    acoes.push(B('fa-envelope','Enviar por e-mail',"entEmailModal('"+r.id+"')"));
+    acoes.push(B('fa-folder-open','Documentos',"entDocsModal('"+r.id+"')"));
+  }
+  acoes.push(B('fa-pen','Corrigir dados',"entEditar('"+r.id+"')"));
+  if(r.status!=='Concluída'){
+    if(r.versao) acoes.push(B('fa-house-circle-check','Confirmar entrada',"entConfirmar('"+r.id+"',this)"));
+    acoes.push(B('fa-ban','Cancelar',"entCancelar('"+r.id+"',this)",'danger'));
+  }
+  const falta=r.status==='Concluída'?'':(pend.length
+    ?'<div class="ent-falta"><b>Para a entrada ficar agendada falta:</b> '+pend.map(c=>esc(c.t.split(/[;(]/)[0].trim())).join(' · ')+'</div>'
+    :'<div class="ent-falta ok"><i class="fas fa-calendar-check"></i> Tudo certo para a entrada: no dia '+K.fmtBR(r.inicio)+' o app coloca '+esc(r.inquilino)+' na casa (ou use “Confirmar entrada”).</div>');
+  const itens=K.CHECK.map(c=>{
+    const s=r.checklist[c.k]||{}, cod=K.codigo(c.p), dia=pz[cod];
+    const late=!s.feito&&dia&&dia<hoje&&c.auto!=='entrada';
+    const n=(s.anexos||[]).length;
+    const sub=[esc(c.quem), '<span class="pz">'+cod+' · '+K.fmtBRc(dia)+'</span>',
+      s.feito?'<span style="color:#27ae60;font-weight:700">feito '+K.fmtBRc(s.data)+'</span>':'',
+      s.nota?'<i>'+esc(s.nota)+'</i>':'', n?'<i class="fas fa-paperclip"></i> '+n:''].filter(Boolean).join(' · ');
+    return '<div class="ck-item'+(s.feito?' done':'')+(late?' late':'')+'" onclick="entItem(\''+r.id+'\',\''+c.k+'\')">'
+      +'<span class="ck-box">'+(s.feito?'<i class="fas fa-check"></i>':'')+'</span>'
+      +'<div><div class="ck-t">'+esc(c.t)+'</div><div class="ck-sub">'+sub+'</div></div></div>';
+  }).join('');
+  return '<div class="card2 ent-card" id="ent-'+r.id+'">'
+    +'<div class="ent-top"><div><div class="ent-casa"><i class="fas fa-house-chimney"></i> '+esc(r.endereco)+'</div>'
+    +'<div class="ent-nome">'+esc(r.inquilino)+(d.telefone?' <span style="font-weight:600;font-size:13px;color:#5c6b7a">· '+esc(d.telefone)+'</span>':'')+'</div></div>'
+    +'<span class="badge2 '+(ENT_ST[r.status]||'b-vac')+'">'+esc(r.status)+'</span></div>'
+    +'<div class="ent-meta">'+meta.join('<br>')+'</div>'
+    +'<div class="ent-acoes">'+acoes.join('')+'</div>'+falta
+    +'<div class="ck-list">'+itens+'</div></div>';
+}
+
+// ── formulário Novo inquilino / Corrigir dados ──
+function entFicha(addr){ const c=DB.casas.find(x=>norm(x['Endereço'])===norm(addr)); return { casa:c||null, ficha:entJ(c&&c['Ficha da Casa'],{}) }; }
+function novaEntrada(addr){
+  const ja=addr&&entDaCasa(addr);
+  if(ja&&!confirm('Já existe uma entrada em andamento nesta casa ('+ja.inquilino+'). Abrir outra mesmo assim?')) return;
+  entFormModal(null,addr);
+}
+function entEditar(id){ const r=entPorId(id); if(r) entFormModal(r,r.endereco); }
+function entFormModal(reg,addr){
+  const K=KEok(); if(!K){ showToast('Carregando… tente de novo em instantes',true); return; }
+  const base=reg?reg.dados:{};
+  const fc=entFicha(addr||''), f=fc.ficha, c=fc.casa;
+  const g=(k,def)=>{ const v=base[k]; return v!=null&&v!==''?v:def; };
+  const im=base.imovel||f.imovel||{}, w=base.welcome||f.welcome||{}, ea=base.enderecoAtual||{};
+  const travarCasa=!!(reg&&reg.versao);
+  const opts=casasOrdered().map(x=>'<option'+(norm(x['Endereço'])===norm(addr||'')?' selected':'')+'>'+esc(x['Endereço'])+'</option>').join('');
+  const v=(x)=>esc(x==null?'':x);
+  const I=(id,label,val,extra)=>'<div><label class="f-label">'+label+'</label><input class="f-input" id="'+id+'" value="'+v(val)+'" '+(extra||'')+'></div>';
+  openModal('<div class="modal-title"><i class="fas fa-user-plus"></i> '+(reg?'Corrigir dados — '+esc(reg.inquilino):'Novo inquilino')+'</div>'
+    +(reg&&reg.versao?'<div class="en-msg warn">Ao salvar, o app compara com o kit v'+reg.versao+' e gera de novo só os documentos que mudaram. A versão anterior fica guardada no Drive em “_Versões anteriores”.</div>':'')
+    +'<div class="en-sec" style="border:none;margin-top:0;padding-top:0">Casa</div>'
+    +'<div class="mb"><select class="f-input" id="enCasa" onchange="entCasaMudou()" '+(travarCasa?'disabled':'')+'>'
+      +(addr?'':'<option value="">— escolha a casa —</option>')+opts+(travarCasa?'':'<option value="__nova__">+ Nova casa…</option>')+'</select></div>'
+    +'<div id="enNovaWrap" style="display:none" class="mb"><label class="f-label">Nome da casa no app *</label><input class="f-input" id="enAddr" placeholder="Ex.: 12 Main St, Leominster MA"><div class="en-hint">Entra na lista de casas como Vacância até o dia da entrada.</div></div>'
+    +'<div class="grid2">'+I('enRua','Rua (como vai no contrato) *',im.rua,'placeholder="12 Main St."')+I('enCid','Cidade *',im.cidade,'placeholder="Leominster"')+'</div>'
+    +'<div class="grid3" style="margin-top:12px">'+I('enUf','Estado',im.estado||'MA')+I('enZip','ZIP *',im.zip,'inputmode="numeric" placeholder="01453"')+I('enUni','Unidade',g('unidade',f.unidade),'placeholder="(se houver)"')+'</div>'
+    +'<div class="grid2" style="margin-top:12px">'+I('enCom','Cômodos *',g('comodos',f.comodos),'placeholder="2 Bedrooms and 1 Bathroom"')
+      +'<div><label class="f-label">Ano de construção</label><input class="f-input" id="enAno" inputmode="numeric" value="'+v(g('anoConstrucao',f.anoConstrucao))+'" placeholder="ex.: 1950"><div class="en-hint">Antes de 1978 (ou em branco): o formulário de chumbo entra no kit.</div></div></div>'
+    +'<div class="mb" style="margin-top:12px"><label class="f-label">Item 34 do contrato (cláusula da casa)</label><textarea class="f-input" id="enI34" rows="2">'+v(g('item34Base',f.item34Base!=null?f.item34Base:K.PADRAO.item34Base))+'</textarea><div class="en-hint">O app acrescenta sozinho a frase do security deposit e o nível do óleo.</div></div>'
+    +'<div class="grid2">'
+      +'<div><label class="f-label">Nível do óleo na entrada</label><select class="f-input" id="enOleo">'+['','full tank','3/4 tank','1/2 tank','1/4 tank','reserve'].map(o=>'<option value="'+o+'"'+(o===(base.oleo||'')?' selected':'')+'>'+(o||'— sem tanque / não informar —')+'</option>').join('')+'</select></div>'
+      +I('enPag','Como pagar o aluguel (Welcome Letter)',w.pagamento,'placeholder="Ex.: Zelle or check"')+'</div>'
+    +'<div class="grid3" style="margin-top:12px">'+I('enLuz','Luz (concessionária)',w.luz,'list="enLuzL" placeholder="National Grid"')+I('enAq','Aquecimento',w.aquecimento,'placeholder="Oil / Gas / Electric"')+I('enComb','Fornecedor do combustível',w.combustivel)+'</div>'
+    +'<datalist id="enLuzL"><option>National Grid</option><option>Unitil</option><option>Eversource</option></datalist>'
+    +'<div class="grid2" style="margin-top:12px">'+I('enAgua','Água (Welcome Letter)',w.agua,'list="enAguaL" placeholder="'+v(K.PADRAO.agua)+'"')+I('enLixo','Dia do lixo e reciclagem',w.lixo,'placeholder="Ex.: Tuesday"')+'</div>'
+    +'<datalist id="enAguaL"><option>Paid by the Lessor (included in the rent)</option><option>Paid by the Lessor to the city, then billed back to the tenant</option></datalist>'
+    +'<div class="mb" style="margin-top:12px">'+I('enNeve','Grama e neve (Welcome Letter)',w.neve,'placeholder="'+v(K.PADRAO.neve)+'"')+'</div>'
+    +'<div class="en-sec">Inquilino</div>'
+    +'<div class="mb">'+I('enNome','Nome completo *',base.inquilino,'placeholder="Como no documento"')+'</div>'
+    +'<div class="grid2">'+I('enTel','Telefone *',base.telefone,'inputmode="tel"')+I('enEmail','E-mail',base.email,'inputmode="email" placeholder="para enviar os documentos"')+'</div>'
+    +'<div class="grid2" style="margin-top:12px">'+I('enEaRua','Endereço atual (rua)',ea.rua)+I('enEaCid','Cidade, estado e ZIP atuais',ea.cidade)+'</div>'
+    +'<div class="en-hint" style="margin-top:4px">O endereço atual vai no contrato, no recibo do depósito e na vistoria. Pode ficar em branco e entrar numa correção.</div>'
+    +'<div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label style="display:flex;gap:8px;align-items:center;font-size:13px;font-weight:600;color:#1f2d3d"><input type="checkbox" id="enDocFoto" '+(base.documentoComFoto?'checked':'')+'> Já recebi o documento com foto</label></div>'
+    +'<div class="mb" style="margin-top:8px"><label class="f-label">Anexar o documento (foto ou PDF) — opcional</label><input type="file" id="enDocArq" accept="image/*,application/pdf" multiple><div class="en-hint">Vai para a pasta do inquilino no Drive (fechada, sem link). Não precisa CPF nem nome dos pais.</div></div>'
+    +'<div class="en-sec">Contrato</div>'
+    +'<div class="grid3">'+I('enData','Data dos documentos *',g('dataDocumento',todayISO()),'type="date"')+I('enIni','Início do contrato (dia E) *',base.inicio,'type="date" onchange="entIniMudou()"')+I('enFim','Fim do contrato *',base.fim,'type="date" oninput="this.dataset.mexeu=1"')+'</div>'
+    +'<div class="grid3" style="margin-top:12px">'+I('enAlug','Aluguel mensal ($) *',g('aluguel',c?parseAmt(c['Aluguel Mensal'])||'':''),'type="number" step="0.01"')
+      +I('enDep','Security deposit ($)',g('deposito',c?parseAmt(c['Security Deposit'])||'':''),'type="number" step="0.01"')
+      +I('enUlt','Último aluguel adiantado ($)',g('ultimoAluguel',0),'type="number" step="0.01"')+'</div>'
+    +'<div class="en-hint">Lei de MA: depósito e último aluguel não podem passar de um aluguel. Sem multa por atraso no contrato.</div>'
+    +'<div class="mb" style="margin-top:12px"><label class="f-label">Observações (vão na Ficha de Entrada, uma por linha)</label><textarea class="f-input" id="enObs" rows="3">'+v((base.obs||[]).join('\n'))+'</textarea></div>'
+    +'<div id="enMsg" class="en-msg"></div>'
+    +'<div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap"><button class="mini-btn sec" onclick="closeModal()">Cancelar</button>'
+    +'<button class="btn-primary2" onclick="entSalvarGerar(this,'+(reg?'\''+reg.id+'\'':'null')+')"><i class="fas fa-file-circle-check"></i> '+(reg&&reg.versao?'Salvar e atualizar documentos':'Salvar e gerar documentos')+'</button></div>');
+}
+function entCasaMudou(){
+  const sel=document.getElementById('enCasa'); const nova=sel.value==='__nova__';
+  document.getElementById('enNovaWrap').style.display=nova?'block':'none';
+  if(nova||!sel.value) return;
+  const fc=entFicha(sel.value), f=fc.ficha, im=f.imovel||{}, w=f.welcome||{};
+  const put=(id,val)=>{ const el=document.getElementById(id); if(el&&val!=null&&val!=='') el.value=val; };
+  put('enRua',im.rua); put('enCid',im.cidade); put('enUf',im.estado); put('enZip',im.zip); put('enUni',f.unidade);
+  put('enCom',f.comodos); put('enAno',f.anoConstrucao); put('enI34',f.item34Base);
+  put('enPag',w.pagamento); put('enLuz',w.luz); put('enAq',w.aquecimento); put('enComb',w.combustivel); put('enAgua',w.agua); put('enLixo',w.lixo); put('enNeve',w.neve);
+  if(fc.casa){ put('enAlug',parseAmt(fc.casa['Aluguel Mensal'])||''); put('enDep',parseAmt(fc.casa['Security Deposit'])||''); }
+}
+function entIniMudou(){
+  const K=KEok(), ini=document.getElementById('enIni').value, fim=document.getElementById('enFim');
+  if(K&&ini&&!fim.dataset.mexeu) fim.value=K.somaDias(K.somaMeses(ini,12),-1);
+}
+function entColetar(){
+  const val=id=>{ const el=document.getElementById(id); return el?el.value:''; };
+  const sel=val('enCasa');
+  return {
+    casa: sel==='__nova__'?val('enAddr').trim():sel,
+    imovel:{ rua:val('enRua'), cidade:val('enCid'), estado:val('enUf'), zip:val('enZip') },
+    unidade:val('enUni'), comodos:val('enCom'), anoConstrucao:val('enAno'), item34Base:val('enI34'), oleo:val('enOleo'),
+    welcome:{ pagamento:val('enPag'), luz:val('enLuz'), aquecimento:val('enAq'), combustivel:val('enComb'), agua:val('enAgua'), lixo:val('enLixo'), neve:val('enNeve') },
+    inquilino:val('enNome'), telefone:val('enTel'), email:val('enEmail'),
+    enderecoAtual:{ rua:val('enEaRua'), cidade:val('enEaCid') },
+    documentoComFoto:!!(document.getElementById('enDocFoto')||{}).checked,
+    dataDocumento:val('enData'), inicio:val('enIni'), fim:val('enFim'),
+    aluguel:val('enAlug'), deposito:val('enDep'), ultimoAluguel:val('enUlt'),
+    obs:val('enObs'),
+  };
+}
+function entMsg(tipo,linhas,id){ const el=document.getElementById(id||'enMsg'); if(!el)return; el.className='en-msg '+tipo; el.innerHTML=linhas.map(esc).join('<br>'); }
+async function entSalvarGerar(btn,id){
+  const K=KEok(); const dados=entColetar();
+  const v=K.validar(K.normalizar(dados),todayISO());
+  if(v.erros.length){ entMsg('err',v.erros); return; }
+  if(v.avisos.length&&!confirm('Atenção:\n\n• '+v.avisos.join('\n• ')+'\n\nContinuar?')) return;
+  const arqs=Array.from((document.getElementById('enDocArq')||{}).files||[]);
+  await runBtn(btn, async()=>{
+    try{
+      const r=await apiWrite({action:'entradaSalvar',id:id||undefined,dados});
+      let reg=r.registro;
+      if(arqs.length){
+        const anexos=[];
+        for(const f of arqs){ const p=await entPrepararArquivo(f,'Documento com foto'); anexos.push({fileId:await entSubir(reg.id,p),nome:p.nome}); }
+        reg=(await apiWrite({action:'entradaChecklist',id:reg.id,item:'application',anexos})).registro;
+      }
+      closeModal();
+      cadSub='entradas';
+      await entGerarKit(reg);
+      await loadData();
+    }catch(e){ entMsg('err',[e.message]); showToast(e.message,true); }
+  }, 'Salvando…');
+}
+async function entGerarDeNovo(id,btn){ const r=entPorId(id); if(!r) return; await runBtn(btn, async()=>{ try{ await entGerarKit(r); await loadData(); }catch(e){ showToast(e.message,true); } }, 'Gerando…'); }
+
+// ── geração (navegador) ──
+function entCarregarPdfLib(){
+  if(window.PDFLib) return Promise.resolve();
+  return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src='/assets/pdf-lib.min.js'; s.onload=()=>res(); s.onerror=()=>rej(new Error('Não carregou o gerador de PDF. Confira a internet e tente de novo.')); document.head.appendChild(s); });
+}
+function entB64(bytes){ let s=''; for(let i=0;i<bytes.length;i+=32768) s+=String.fromCharCode.apply(null,bytes.subarray(i,i+32768)); return btoa(s); }
+function entDeB64(b64){ const s=atob(b64); const out=new Uint8Array(s.length); for(let i=0;i<s.length;i++) out[i]=s.charCodeAt(i); return out; }
+async function entModelo(nome){
+  if(_entModelos[nome]) return _entModelos[nome];
+  const r=await apiWrite({action:'entradaModelo',nome});
+  return (_entModelos[nome]=entDeB64(r.base64));
+}
+// posições dos campos + dados do proprietário (não ficam no kit-entrada.js, que é público)
+async function entCamposNJR(){ if(_entCampos) return _entCampos; const r=await apiWrite({action:'entradaModelo',nome:'campos'}); KEok().definirLessor(r.lessor); return (_entCampos=r.campos); }
+async function entSubir(id,arq,destino){
+  const ini=await apiWrite({action:'entradaUploadInicio',id,nome:arq.nome,mime:arq.mime,tamanho:arq.bytes.length,destino});
+  let pos=0, r;
+  do{
+    const parte=arq.bytes.subarray(pos,pos+ENT_PARTE);
+    r=await apiWrite({action:'entradaUploadParte',sessao:ini.sessao,inicio:pos,total:arq.bytes.length,base64:entB64(parte)});
+    pos=r.feito?arq.bytes.length:r.proximo;
+  }while(!r.feito);
+  return r.fileId;
+}
+// foto vira JPEG de até 2000 px (foto de celular passa fácil de 4 MB); PDF vai como está
+async function entPrepararArquivo(file,rotulo){
+  const ext=(file.name.match(/\.[a-z0-9]+$/i)||[''])[0].toLowerCase();
+  const nomeBase=(rotulo?rotulo+' - ':'')+file.name.replace(/\.[a-z0-9]+$/i,'');
+  if(/^image\//.test(file.type)&&!/gif/.test(file.type)){
+    try{
+      const url=URL.createObjectURL(file);
+      const img=await new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=rej; i.src=url; });
+      const k=Math.min(1,2000/Math.max(img.naturalWidth,img.naturalHeight));
+      const cv=document.createElement('canvas'); cv.width=Math.round(img.naturalWidth*k); cv.height=Math.round(img.naturalHeight*k);
+      cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height); URL.revokeObjectURL(url);
+      const blob=await new Promise(res=>cv.toBlob(res,'image/jpeg',0.85));
+      if(blob) return { nome:nomeBase+'.jpg', mime:'image/jpeg', bytes:new Uint8Array(await blob.arrayBuffer()) };
+    }catch(_){}
+  }
+  return { nome:nomeBase+ext, mime:file.type||'application/octet-stream', bytes:new Uint8Array(await file.arrayBuffer()) };
+}
+function entProg(txt){ const el=document.getElementById('entProgTxt'); if(el) el.textContent=txt; }
+function entPerguntar(html){ return new Promise(res=>{ window._entResp=(v)=>{ closeModal(); res(v); }; openModal(html); }); }
+async function entGerarKit(reg){
+  const K=KEok();
+  await entCamposNJR();
+  const feito=K.feitoTexto(reg.checklist);
+  const plano=K.planejar(reg.dados,feito);
+  const cmp=K.comparar(plano,(reg.arquivos||{}).docs,reg.checklist);
+  const so=cmp.novos.concat(cmp.alterados);
+  if(reg.versao){
+    const mud=so.filter(k=>k!=='00').concat(cmp.retirados);
+    if(!mud.length){ showToast('Dados salvos — nenhum documento para o inquilino mudou'); if(!so.length) return reg; }
+    else {
+      const t=k=>esc(K.docDe(k).titulo);
+      const ok=await entPerguntar('<div class="modal-title"><i class="fas fa-code-compare"></i> Gerar a versão '+(reg.versao+1)+' do kit?</div>'
+        +(cmp.alterados.length?'<p style="font-size:13.5px;margin-bottom:8px"><b>Mudam:</b> '+cmp.alterados.map(t).join(', ')+'</p>':'')
+        +(cmp.novos.length?'<p style="font-size:13.5px;margin-bottom:8px"><b>Entram:</b> '+cmp.novos.map(t).join(', ')+'</p>':'')
+        +(cmp.retirados.length?'<p style="font-size:13.5px;margin-bottom:8px"><b>Saem do kit:</b> '+cmp.retirados.map(t).join(', ')+'</p>':'')
+        +(cmp.iguais.length?'<p style="font-size:12.5px;color:#7b8ea4;margin-bottom:8px">Continuam iguais: '+cmp.iguais.map(t).join(', ')+'</p>':'')
+        +(cmp.reassinar.length?'<div class="en-msg warn" style="display:block"><b>Já estava assinado e vai precisar assinar de novo:</b> '+cmp.reassinar.map(k=>esc(K.CHECK.find(c=>c.k===k).t)).join(' · ')+'</div>':'')
+        +'<p style="font-size:12.5px;color:#5c6b7a">As versões anteriores ficam no Drive, em “1 - Entrada / _Versões anteriores”.</p>'
+        +'<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px"><button class="mini-btn sec" onclick="_entResp(false)">Agora não</button><button class="btn-primary2" onclick="_entResp(true)">Gerar versão '+(reg.versao+1)+'</button></div>');
+      if(!ok) return reg;
+    }
+  }
+  openModal('<div class="modal-title"><i class="fas fa-file-circle-plus"></i> Gerando os documentos</div><div class="en-prog"><span class="spinner"></span><span id="entProgTxt">Carregando os modelos…</span></div><div class="en-hint">Não feche o app até terminar.</div>');
+  try{
+    await entCarregarPdfLib();
+    const campos=await entCamposNJR();
+    entProg('Preenchendo os documentos…');
+    const docs=await K.gerar(reg.dados,{PDFLib:window.PDFLib,modelo:entModelo,campos,feito,so});
+    const env=[];
+    for(let i=0;i<docs.length;i++){
+      entProg('Guardando no Drive: '+docs[i].titulo+' ('+(i+1)+'/'+docs.length+')');
+      env.push({k:docs[i].k,fileId:await entSubir(reg.id,{nome:docs[i].nome,mime:'application/pdf',bytes:docs[i].bytes})});
+      _entPdf[reg.id+':'+docs[i].k]={hash:docs[i].hash,bytes:docs[i].bytes};
+    }
+    entProg('Registrando a versão do kit…');
+    const r=await apiWrite({action:'entradaRegistrarKit',id:reg.id,versaoBase:reg.versao,docs:env});
+    reg=r.registro;
+    const fone=typeof navigator!=='undefined'&&navigator.canShare;
+    openModal('<div class="modal-title"><i class="fas fa-circle-check" style="color:#27ae60"></i> Kit v'+reg.versao+' pronto — '+esc(reg.inquilino)+'</div>'
+      +'<p style="font-size:13.5px;color:#1f2d3d;margin-bottom:10px">Os documentos estão guardados na pasta do inquilino no Drive. Envie ao inquilino para assinar:</p>'
+      +((r.reassinar||[]).length?'<div class="en-msg warn" style="display:block">Peça assinatura de novo: '+r.reassinar.map(k=>esc(K.CHECK.find(c=>c.k===k).t)).join(' · ')+'</div>':'')
+      +'<div style="display:flex;flex-direction:column;gap:8px">'
+      +'<button class="btn-primary2" onclick="entZip(\''+reg.id+'\',this)"><i class="fas fa-file-zipper"></i> Baixar para o inquilino (ZIP)</button>'
+      +(fone?'<button class="mini-btn sec" style="justify-content:center;padding:12px" onclick="entCompartilhar(\''+reg.id+'\',this)"><i class="fas fa-share-nodes"></i> Compartilhar (WhatsApp…)</button>':'')
+      +'<button class="mini-btn sec" style="justify-content:center;padding:12px" onclick="entEmailModal(\''+reg.id+'\')"><i class="fas fa-envelope"></i> Enviar por e-mail</button>'
+      +'<button class="mini-btn sec" style="justify-content:center;padding:12px" onclick="entDocsModal(\''+reg.id+'\')"><i class="fas fa-folder-open"></i> Ver cada documento</button>'
+      +'</div><div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="mini-btn sec" onclick="closeModal()">Fechar</button></div>');
+    return reg;
+  }catch(e){
+    openModal('<div class="modal-title"><i class="fas fa-triangle-exclamation" style="color:#e74c3c"></i> Não terminou de gerar</div><p style="font-size:13.5px">'+esc(e.message)+'</p><p style="font-size:12.5px;color:#5c6b7a;margin-top:8px">Os dados ficaram salvos. No cartão da entrada, use “Gerar documentos” ou “Corrigir dados” para tentar de novo.</p><div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="mini-btn sec" onclick="closeModal()">Fechar</button></div>');
+    throw e;
+  }
+}
+
+// ── documentos: ver, ZIP, compartilhar, e-mail ──
+async function entBaixar(id,fileId){
+  let pos=0,total=1,partes=[],nome='',mime='';
+  while(pos<total){
+    const r=await apiWrite({action:'entradaArquivo',id,fileId,inicio:pos});
+    partes.push(entDeB64(r.base64)); total=r.total; pos=r.fim+1; nome=r.nome; mime=r.mime;
+    if(!r.base64) break;
+  }
+  const out=new Uint8Array(partes.reduce((n,b)=>n+b.length,0)); let o=0; partes.forEach(b=>{ out.set(b,o); o+=b.length; });
+  return { nome, mime, bytes:out };
+}
+async function entDocBytes(r,k){
+  const d=((r.arquivos||{}).docs||{})[k]; if(!d) throw new Error('Documento não encontrado no kit.');
+  const c=_entPdf[r.id+':'+k];
+  if(c&&c.hash===d.hash) return { nome:d.nome, mime:'application/pdf', bytes:c.bytes };
+  const b=await entBaixar(r.id,d.fileId);
+  _entPdf[r.id+':'+k]={hash:d.hash,bytes:b.bytes};
+  return { nome:d.nome, mime:'application/pdf', bytes:b.bytes };
+}
+function entParaInquilino(r){ const K=KEok(); return K.DOCS.filter(x=>x.assinar&&((r.arquivos||{}).docs||{})[x.k]).map(x=>x.k); }
+function entSalvarArquivo(nome,bytes,mime){
+  const url=URL.createObjectURL(new Blob([bytes],{type:mime}));
+  const a=document.createElement('a'); a.href=url; a.download=nome; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+async function entZip(id,btn){
+  const r=entPorId(id)||(await entRecarregar(id)); const K=KEok();
+  await runBtn(btn, async()=>{
+    try{
+      const arqs=[]; for(const k of entParaInquilino(r)) arqs.push(await entDocBytes(r,k));
+      const nome='Documentos - '+r.inquilino+' - '+r.endereco+' (v'+r.versao+').zip';
+      entSalvarArquivo(nome.replace(/[\/\\:*?"<>|]/g,'-'),K.zip(arqs),'application/zip');
+      showToast('ZIP baixado: '+arqs.length+' documentos');
+    }catch(e){ showToast(e.message,true); }
+  }, 'Preparando…');
+}
+async function entCompartilhar(id,btn){
+  const r=entPorId(id)||(await entRecarregar(id));
+  await runBtn(btn, async()=>{
+    try{
+      const arqs=[]; for(const k of entParaInquilino(r)) arqs.push(await entDocBytes(r,k));
+      const files=arqs.map(a=>new File([a.bytes],a.nome,{type:'application/pdf'}));
+      if(!navigator.canShare||!navigator.canShare({files})) throw new Error('Este aparelho não compartilha arquivos. Use “Baixar (ZIP)” ou “Enviar por e-mail”.');
+      await navigator.share({files,title:'Documentos — '+r.endereco});
+    }catch(e){ if(e&&e.name!=='AbortError') showToast(e.message,true); }
+  }, 'Preparando…');
+}
+async function entVer(id,fileId,nome){
+  const w=window.open('','_blank');
+  try{
+    const b=await entBaixar(id,fileId);
+    const url=URL.createObjectURL(new Blob([b.bytes],{type:b.mime||'application/pdf'}));
+    if(w) w.location.href=url; else entSalvarArquivo(nome||b.nome,b.bytes,b.mime);
+  }catch(e){ if(w) w.close(); showToast(e.message,true); }
+}
+async function entRecarregar(id){ await loadData(); return entPorId(id); }
+function entDocsModal(id){
+  const r=entPorId(id), K=KEok(); if(!r) return;
+  const docs=(r.arquivos||{}).docs||{};
+  const linhas=K.DOCS.filter(x=>docs[x.k]).map(x=>'<div class="ent-doc"><div><div style="font-weight:700;color:#1f2d3d">'+esc(x.titulo)+'</div><div class="en-hint" style="margin:0">'+esc(docs[x.k].nome)+' · v'+docs[x.k].versao+' · '+K.fmtBRc(docs[x.k].data)+(x.interno?' · uso interno':x.diaE?' · para o dia da entrada':'')+'</div></div>'
+    +'<button class="mini-btn sec" onclick="entVer(\''+r.id+'\',\''+docs[x.k].fileId+'\',\''+entQuote(docs[x.k].nome)+'\')"><i class="fas fa-eye"></i> Ver</button></div>').join('');
+  const env=(r.envios||[]).map(e=>'<div class="en-hint" style="margin:2px 0">'+esc(String(e.data).replace('T',' '))+' — '+esc(e.para)+(e.cc?' (cópia '+esc(e.cc)+')':'')+' · '+e.docs.length+' documentos do kit v'+e.versao+'</div>').join('');
+  openModal('<div class="modal-title"><i class="fas fa-folder-open"></i> Documentos — '+esc(r.inquilino)+'</div>'
+    +'<div class="en-hint" style="margin:-8px 0 10px">Kit v'+r.versao+' · pasta '+esc((r.pasta||{}).nome||'')+' no Drive (só a conta admin abre a pasta; aqui o app abre cada arquivo).</div>'
+    +linhas+(env?'<div class="en-sec">E-mails enviados</div>'+env:'')
+    +'<div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="mini-btn sec" onclick="closeModal()">Fechar</button></div>');
+}
+async function entEmailModal(id){
+  const r=entPorId(id), K=KEok(); if(!r) return;
+  if(!r.versao){ showToast('Gere os documentos primeiro',true); return; }
+  try{ await entCamposNJR(); }catch(e){ showToast(e.message,true); return; }
+  const p=K.emailPadrao(r.dados), docs=(r.arquivos||{}).docs||{};
+  const marcados=entParaInquilino(r);
+  const caixas=K.DOCS.filter(x=>docs[x.k]&&!x.interno).map(x=>'<label style="display:flex;gap:8px;align-items:center;font-size:13px;padding:4px 0"><input type="checkbox" class="enEmDoc" value="'+x.k+'" '+(marcados.includes(x.k)?'checked':'')+'> '+esc(x.titulo)+(x.diaE?' <span class="en-hint" style="margin:0">(é para o dia da entrada)</span>':'')+'</label>').join('');
+  openModal('<div class="modal-title"><i class="fas fa-envelope"></i> Enviar o kit por e-mail</div>'
+    +'<div class="grid2"><div><label class="f-label">Para (inquilino) *</label><input class="f-input" id="enEmPara" inputmode="email" value="'+esc(r.dados.email||'')+'"></div>'
+    +'<div><label class="f-label">Cópia (opcional)</label><input class="f-input" id="enEmCc" inputmode="email" placeholder="separe por vírgula"></div></div>'
+    +'<div class="mb" style="margin-top:12px"><label class="f-label">Assunto</label><input class="f-input" id="enEmAss" value="'+esc(p.assunto)+'"></div>'
+    +'<div class="mb"><label class="f-label">Mensagem</label><textarea class="f-input" id="enEmMsg" rows="9">'+esc(p.mensagem)+'</textarea></div>'
+    +'<div class="mb"><label class="f-label">Anexos</label>'+caixas+'</div>'
+    +'<div class="en-hint">Sai de adminnjrbathrooms@gmail.com (remetente “NJR Bathrooms”). A resposta do inquilino chega nessa caixa.</div>'
+    +'<div id="enMsgEm" class="en-msg"></div>'
+    +'<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:12px"><button class="mini-btn sec" onclick="closeModal()">Cancelar</button>'
+    +'<button class="btn-primary2" onclick="entEmailEnviar(this,\''+r.id+'\')"><i class="fas fa-paper-plane"></i> Enviar</button></div>');
+}
+async function entEmailEnviar(btn,id){
+  const docs=Array.from(document.querySelectorAll('.enEmDoc')).filter(c=>c.checked).map(c=>c.value);
+  const para=document.getElementById('enEmPara').value.trim();
+  if(!para){ entMsg('err',['Preencha o e-mail do inquilino.'],'enMsgEm'); return; }
+  if(!docs.length){ entMsg('err',['Escolha ao menos um documento.'],'enMsgEm'); return; }
+  await runBtn(btn, async()=>{
+    try{
+      await apiWrite({action:'entradaEmail',id,para,cc:document.getElementById('enEmCc').value,assunto:document.getElementById('enEmAss').value,mensagem:document.getElementById('enEmMsg').value,docs});
+      closeModal(); showToast('E-mail enviado para '+para); await loadData();
+    }catch(e){ entMsg('err',[e.message],'enMsgEm'); }
+  }, 'Enviando…');
+}
+
+// ── checklist ──
+function entItem(id,k){
+  const r=entPorId(id), K=KEok(); if(!r) return;
+  const c=K.CHECK.find(x=>x.k===k), s=r.checklist[k]||{}, cod=K.codigo(c.p), pz=K.prazos(r.inicio);
+  if(c.auto==='entrada'){
+    openModal('<div class="modal-title"><i class="fas fa-list-check"></i> '+esc(c.t)+'</div><p style="font-size:13.5px">'+(s.feito?'Feito em '+K.fmtBR(s.data)+': o inquilino entrou na casa pelo app.':'Este passo é marcado sozinho quando o inquilino entra na casa: no dia do início, com os passos de antes feitos, ou pelo botão “Confirmar entrada”.')+'</p><div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="mini-btn sec" onclick="closeModal()">Fechar</button></div>');
+    return;
+  }
+  const anexos=(s.anexos||[]).map(a=>'<div class="ent-doc"><span style="font-size:13px">'+esc(a.nome)+' <span class="en-hint" style="display:inline">· '+K.fmtBRc(a.data)+(a.versao&&a.versao<r.versao?' · kit v'+a.versao:'')+'</span></span><span style="white-space:nowrap">'
+    +'<button class="mini-btn sec" onclick="entVer(\''+r.id+'\',\''+a.fileId+'\',\''+entQuote(a.nome)+'\')"><i class="fas fa-eye"></i></button> '
+    +'<button class="mini-btn danger" title="Remover (vai para a lixeira do Drive)" onclick="entItemRemover(this,\''+r.id+'\',\''+k+'\',\''+a.fileId+'\')"><i class="fas fa-trash"></i></button></span></div>').join('');
+  const docsDoPasso=(c.docs||[]).map(x=>K.docDe(x)).filter(x=>((r.arquivos||{}).docs||{})[x.k]).map(x=>esc(x.titulo)).join(', ');
+  openModal('<div class="modal-title"><i class="fas fa-list-check"></i> '+esc(c.t)+'</div>'
+    +'<div class="en-hint" style="margin:-8px 0 12px">'+esc(c.quem)+' · prazo '+cod+' ('+K.fmtBR(pz[cod])+')'+(c.antes?' · obrigatório para agendar a entrada':'')+(docsDoPasso?' · documentos: '+docsDoPasso:'')+'</div>'
+    +(anexos?'<div class="mb">'+anexos+'</div>':'')
+    +'<div class="mb"><label class="f-label">Anexar (foto ou PDF do documento assinado, comprovante…)</label><input type="file" id="enItArq" accept="image/*,application/pdf" multiple></div>'
+    +'<div class="grid2"><div><label class="f-label">Data</label><input class="f-input" type="date" id="enItData" value="'+esc(s.feito&&s.data?s.data:todayISO())+'"></div>'
+    +'<div><label class="f-label">Nota</label><input class="f-input" id="enItNota" value="'+esc(s.nota||'')+'" placeholder="ex.: Zelle nº 1234, conta 9876"></div></div>'
+    +'<div id="enMsgIt" class="en-msg"></div>'
+    +'<div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px">'
+    +(s.feito?'<button class="mini-btn danger" style="margin-right:auto" onclick="entItemSalvar(this,\''+r.id+'\',\''+k+'\',false)"><i class="fas fa-rotate-left"></i> Desmarcar</button>':'')
+    +'<button class="mini-btn sec" onclick="entItemSalvar(this,\''+r.id+'\',\''+k+'\',null)">Só salvar</button>'
+    +'<button class="btn-primary2" onclick="entItemSalvar(this,\''+r.id+'\',\''+k+'\',true)"><i class="fas fa-check"></i> '+(s.feito?'Salvar':'Marcar como feito')+'</button></div>');
+}
+async function entItemSalvar(btn,id,k,feito){
+  const arqs=Array.from((document.getElementById('enItArq')||{}).files||[]);
+  const K=KEok(), c=K.CHECK.find(x=>x.k===k);
+  await runBtn(btn, async()=>{
+    try{
+      const anexos=[];
+      for(const f of arqs){
+        const rot=(c.docs&&c.docs.length===1?K.docDe(c.docs[0]).nome.replace(/ - para assinar\.pdf$/,'').replace(/\.pdf$/,'')+' - ASSINADO':c.t.split(/[;(+]/)[0].trim())+' ('+todayISO().split('-').reverse().join('-')+')';
+        const p=await entPrepararArquivo(f,rot);
+        anexos.push({fileId:await entSubir(id,p),nome:p.nome});
+      }
+      const p={action:'entradaChecklist',id,item:k,nota:document.getElementById('enItNota').value,anexos};
+      if(feito!==null){ p.feito=feito; p.data=document.getElementById('enItData').value; }
+      const r=await apiWrite(p);
+      closeModal();
+      showToast(r.registro.status==='Entrada agendada'?'Tudo pronto: entrada agendada para '+K.fmtBR(r.registro.inicio):'Checklist atualizada');
+      await loadData();
+    }catch(e){ entMsg('err',[e.message],'enMsgIt'); }
+  }, arqs.length?'Enviando…':'Salvando…');
+}
+async function entItemRemover(btn,id,k,fileId){
+  if(!confirm('Remover este anexo? O arquivo vai para a lixeira do Drive.')) return;
+  await runBtn(btn, async()=>{ try{ await apiWrite({action:'entradaChecklist',id,item:k,remover:fileId}); await loadData(); entItem(id,k); }catch(e){ showToast(e.message,true); } }, '');
+}
+async function entConfirmar(id,btn){
+  const r=entPorId(id), K=KEok(); if(!r) return;
+  const pend=K.pendentesAntes(r.checklist);
+  const antes=r.inicio>todayISO()?'\n\nO início do contrato é '+K.fmtBR(r.inicio)+': confirmar agora já coloca o inquilino na casa hoje.':'';
+  if(!confirm('Colocar '+r.inquilino+' na casa '+r.endereco+' agora?'+(pend.length?'\n\nAinda falta:\n• '+pend.map(c=>c.t).join('\n• '):'')+antes+'\n\nSe houver inquilino na casa, ele vai para o histórico.')) return;
+  await runBtn(btn, async()=>{ try{ await apiWrite({action:'entradaConfirmar',id}); showToast(r.inquilino+' agora está na casa'); await loadData(); }catch(e){ showToast(e.message,true); } }, 'Confirmando…');
+}
+async function entCancelar(id,btn){
+  const r=entPorId(id); if(!r) return;
+  const motivo=prompt('Cancelar a entrada de '+r.inquilino+'? Os documentos continuam no Drive.\n\nMotivo (opcional):','');
+  if(motivo===null) return;
+  await runBtn(btn, async()=>{ try{ await apiWrite({action:'entradaCancelar',id,motivo}); showToast('Entrada cancelada'); await loadData(); }catch(e){ showToast(e.message,true); } }, '…');
+}
+
 let _reordering=false;
 async function moveCasa(idx,dir){
   if(_reordering)return; const list=casasOrdered(); const j=idx+dir;
@@ -1477,7 +1968,7 @@ function convidarNotificacoes(){
 // Tocar numa notificação abre /rentals?aba=N: a aba abre logo depois do login
 // (a senha é sempre pedida); com o app já aberto, o /sw.js manda a aba.
 let ABA_PEDIDA=0;
-try{ const n=parseInt(new URLSearchParams(window.location.search).get('aba'),10); if(n>=1&&n<=5) ABA_PEDIDA=n; }catch(_){}
+try{ const qs=new URLSearchParams(window.location.search); const n=parseInt(qs.get('aba'),10); if(n>=1&&n<=5) ABA_PEDIDA=n; if(qs.get('sub')==='entradas') cadSub='entradas'; }catch(_){}
 function abrirAbaPedida(){
   const n=ABA_PEDIDA; if(!n) return; ABA_PEDIDA=0;
   try{ history.replaceState(null,'',window.location.pathname); }catch(_){}

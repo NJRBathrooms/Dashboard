@@ -34,6 +34,11 @@ function sheetsApi() { return _sheets || (_sheets = google.sheets({ version: 'v4
 function driveApi()  { return _drive  || (_drive  = google.drive({ version: 'v3', auth: getAuth() })); }
 function gmailApi()  { return _gmail  || (_gmail  = google.gmail({ version: 'v1', auth: getAuth() })); }
 
+// Token de acesso da conta, para o que a biblioteca não faz em várias chamadas — o
+// upload "resumable" do Drive em partes (kit de entrada de inquilino, api/_entradas.js),
+// que atravessa várias execuções da função e usa o fetch nativo do Node.
+async function googleToken() { const r = await getAuth().getAccessToken(); return (r && r.token) || r; }
+
 // Envia e-mail como o dono da conta, via Gmail API (escopo gmail.send).
 // Passe html=true para enviar corpo em HTML (negrito/emojis renderizam).
 // A mensagem é montada em _mime.js: remetente "NJR Bathrooms", texto + HTML e
@@ -461,7 +466,7 @@ function normStr(s) { return String(s || '').trim().toLowerCase().replace(/\s+/g
 
 module.exports = {
   SPREADSHEET_ID,
-  sheetsApi, driveApi, gmailApi, sendEmail, nowFriendly,
+  sheetsApi, driveApi, gmailApi, googleToken, sendEmail, nowFriendly,
   readAll, readEmpData, readEmpCredentials, readWorkbook, findValues, rowsToObjects, servicosExtrasDe,
   loadSheetIndex, findSheetEntry, createSheet, nowInTz, colLetter, buildRow,
   appendRow, appendRows, updateCell, updateRowCells, batchUpdateRows, deleteRow, readColumn, normStr, q,

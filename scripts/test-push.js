@@ -1,5 +1,5 @@
 // Notificações no celular (Web Push) — api/_push.js, /sw.js, o sino dos apps
-// e os 5 avisos que viram notificação (pedido de material, documentos do
+// e os 6 avisos que viram notificação (pedido de material, documentos do
 // subcontratado, seguro de subcontratado, contrato e seguro das casas).
 //
 // Travam:
@@ -176,12 +176,12 @@ teste('só serviços de notificação conhecidos recebem POST', async () => {
 const A1 = novoAparelho('https://fcm.googleapis.com/fcm/send/aparelho-1');
 const A2 = novoAparelho('https://web.push.apple.com/aparelho-2');
 
-teste('sem aba ainda: o sino carrega (chave + 5 avisos) e não cria aba à toa', async () => {
+teste('sem aba ainda: o sino carrega (chave + 6 avisos) e não cria aba à toa', async () => {
   reset();
   const r = await P.pushInfo({});
   assert.strictEqual(r.ok, true);
   assert.strictEqual(r.publicKey, P._t.vapid().publicKey);
-  assert.deepStrictEqual(r.avisos.map(a => a.id), ['material', 'docs-sub', 'seguro-sub', 'contrato', 'seguro-casa']);
+  assert.deepStrictEqual(r.avisos.map(a => a.id), ['material', 'docs-sub', 'seguro-sub', 'contrato', 'seguro-casa', 'entrada']);
   assert.strictEqual(r.meu, null); assert.deepStrictEqual(r.aparelhos, []);
   assert.strictEqual(ABA, null);
 });
@@ -569,7 +569,7 @@ teste('todo aviso disparado no código existe na lista do sino', async () => {
     for (const m of src.matchAll(/notificar\(\s*['"]([\w-]+)['"]/g)) usados.add(m[1]);
     for (const m of src.matchAll(/\?\s*'([\w-]+)'\s*:\s*'([\w-]+)',\s*\{/g)) { usados.add(m[1]); usados.add(m[2]); }
   }
-  ['material', 'docs-sub', 'seguro-sub', 'contrato', 'seguro-casa'].forEach(id => assert.ok(usados.has(id), 'nenhum disparo de ' + id));
+  ['material', 'docs-sub', 'seguro-sub', 'contrato', 'seguro-casa', 'entrada'].forEach(id => assert.ok(usados.has(id), 'nenhum disparo de ' + id));
   [...usados].forEach(id => assert.ok(ids.includes(id), id + ' não está em AVISOS'));
 });
 

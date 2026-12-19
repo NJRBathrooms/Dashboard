@@ -1,5 +1,6 @@
 const { verifyToken, getCookieValue, readBody } = require('./_auth');
 const A = require('./_rentals-actions');
+const E = require('./_entradas');
 
 const HANDLERS = {
   saveCasa: A.saveCasa,
@@ -17,6 +18,17 @@ const HANDLERS = {
   deleteManutencao: A.deleteManutencao,
   getDocsFolder: A.getDocsFolder,
   uploadFile: A.uploadFile,
+  // entrada de inquilino (POP-ALU-03) — api/_entradas.js
+  entradaModelo: E.entradaModelo,
+  entradaSalvar: E.entradaSalvar,
+  entradaUploadInicio: E.entradaUploadInicio,
+  entradaUploadParte: E.entradaUploadParte,
+  entradaRegistrarKit: E.entradaRegistrarKit,
+  entradaChecklist: E.entradaChecklist,
+  entradaArquivo: E.entradaArquivo,
+  entradaEmail: E.entradaEmail,
+  entradaConfirmar: E.entradaConfirmar,
+  entradaCancelar: E.entradaCancelar,
 };
 
 module.exports = async function handler(req, res) {

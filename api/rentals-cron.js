@@ -125,6 +125,39 @@ module.exports = async function handler(req, res) {
     // Insurance & W9 (subcontratados da NJR Bathrooms) — roda no mesmo cron
     // diário para não gastar outra função serverless (limite de 12 no Hobby).
     // Falha aqui não derruba os alertas de aluguel.
+    // Entrada de inquilino (POP-ALU-03): coloca na casa quem tem a entrada agendada para
+    // hoje e lembra do que falta. Mesmo padrão dos avisos acima: e-mail à Paulinha +
+    // notificação no celular; só vai para a aba Alertas se o e-mail sair.
+    let entradas = null;
+    try {
+      entradas = await require('./_entradas').rodarCron({
+        jaAvisado: (reg, marco) => sent.has('Entrada|' + reg.endereco + '|' + reg.id + ':' + marco),
+        avisar: async (marco, reg, texto) => {
+          const titulo = marco === 'entrou' ? 'Novo inquilino na casa' : marco === 'atrasada' ? 'Entrada de inquilino parada' : 'Entrada de inquilino — prazo';
+          const subject = titulo + ' — ' + reg.endereco;
+          const html = '<div style="font-family:Arial,sans-serif;font-size:15px;color:#222;line-height:1.6;max-width:620px"><p>Olá, Paulinha.</p>'
+            + texto.split('\n').map(l => '<p style="margin:4px 0">' + l.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</p>').join('')
+            + '<p>Veja no app: Cadastros / Gestão › Entradas.</p><hr style="border:none;border-top:1px solid #ddd;margin:16px 0">'
+            + '<p style="font-size:12px;color:#888"><em>Enviado automaticamente pelo sistema NJR Casas de Aluguel.</em></p></div>';
+          const [email] = await Promise.allSettled([
+            sendEmail(PAULINHA, subject, html, true),
+            require('./_push').notificar('entrada', { title: titulo, body: texto.split('\n')[0], tag: 'entrada|' + reg.id + '|' + marco }),
+          ]);
+          if (email.status === 'rejected') throw email.reason;
+          if (marco === 'entrou') return;
+          await R.appendRental(ssId, 'Alertas', R.buildRow(R.TABS.Alertas, [
+            { key: 'Tipo', val: 'Entrada' },
+            { key: 'Endereço', val: reg.endereco },
+            { key: 'Marco', val: reg.id + ':' + marco, forceText: true },
+            { key: 'Enviado em', val: R.nowInTz() },
+          ]));
+          sent.add('Entrada|' + reg.endereco + '|' + reg.id + ':' + marco);
+        },
+      });
+    } catch (e) {
+      entradas = { error: e.message };
+    }
+
     let insurance = null;
     try {
       const { runInsuranceCheck } = require('./_insurance-check');
@@ -133,7 +166,7 @@ module.exports = async function handler(req, res) {
       insurance = { error: e.message };
     }
 
-    return res.status(200).json({ ok: true, checked: checks.length, alertas: results, insurance });
+    return res.status(200).json({ ok: true, checked: checks.length, alertas: results, entradas, insurance });
   } catch (err) {
     return res.status(500).json({ error: err.message });
   }

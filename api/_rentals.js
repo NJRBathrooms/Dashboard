@@ -11,7 +11,7 @@ const DOCS_FOLDER = 'NJR Casas de Aluguel - Documentos';
 
 // Esquema das abas (título → cabeçalhos)
 const TABS = {
-  Casas: ['Carimbo de data/hora','Endereço','Inquilino','Contato do Inquilino','Status','Aluguel Mensal','Security Deposit','Início do Contrato','Fim do Contrato','Seguradora','Vigência do Seguro','Valor do Seguro','Periodicidade do Seguro','Mortgage Mensal','Valor da Água','Periodicidade da Água','Observações','Ordem'],
+  Casas: ['Carimbo de data/hora','Endereço','Inquilino','Contato do Inquilino','Status','Aluguel Mensal','Security Deposit','Início do Contrato','Fim do Contrato','Seguradora','Vigência do Seguro','Valor do Seguro','Periodicidade do Seguro','Mortgage Mensal','Valor da Água','Periodicidade da Água','Observações','Ordem','Ficha da Casa'],
   Recebimentos: ['Carimbo de data/hora','Endereço','Competência','Valor do Aluguel','Data do Pagamento','Multa','Total Recebido','Status','Observações'],
   // "Data do Pagamento" = quando a NJR pagou a concessionária.
   // "Status Repasse"/"Data do Repasse" = quando o inquilino reembolsou a NJR
@@ -20,6 +20,9 @@ const TABS = {
   Manutenção: ['Carimbo de data/hora','Endereço','Data de Conclusão','Competência','Tipo de Serviço','Descrição do Serviço','Empresa Subcontratada','Contato do Subcontratado','Valor do Serviço','Status Pagamento','Anexar Invoice'],
   'Histórico de Inquilinos': ['Carimbo de data/hora','Endereço','Inquilino','Contato do Inquilino','Início do Contrato','Fim do Contrato','Encerrado em','Motivo','Observações'],
   Alertas: ['Tipo','Endereço','Marco','Enviado em'],
+  // Processo de entrada de inquilino (POP-ALU-03) — api/_entradas.js. Dados, Arquivos,
+  // Checklist, Envios e Pasta guardam JSON; datas vão como texto AAAA-MM-DD.
+  Entradas: ['Carimbo de data/hora','ID','Endereço','Inquilino','Status','Início','Versão do Kit','Dados','Arquivos','Checklist','Envios','Pasta','Entrou em','Observações'],
 };
 
 // Casas iniciais pré-cadastradas (o usuário edita/completa e pode incluir novas)
@@ -138,6 +141,7 @@ async function readAllRentals() {
     manutencao: out['Manutenção'] || [],
     historico: out['Histórico de Inquilinos'] || [],
     alertas: out.Alertas || [],
+    entradas: out.Entradas || [],
     lastUpdated: new Date().toISOString(),
   };
 }
